@@ -77,8 +77,9 @@ $a('#formEntrar').addEventListener('submit', async (e) => {
     password: datos.get('password'),
   });
 
-  if (error) {
-    mensaje('#msg-entrar', 'Correo o contraseña incorrectos.');
+    if (error) {
+    mensaje('#msg-entrar', `Error: ${error.message}`);
+    console.error(error);
   } else {
     e.target.reset();
   }
