@@ -1,0 +1,56 @@
+.auth-wrap {
+  max-width: 400px;
+  margin: 48px auto 0;
+  padding: 0 16px;
+}
+
+.auth-titulo {
+  text-align: center;
+  font-size: 1.8rem;
+  margin: 0 0 24px;
+}
+
+.auth-wrap h2 {
+  margin: 0 0 16px;
+}
+
+.auth-vista p {
+  margin: 12px 0 0;
+}
+
+.auth-vista a {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mensaje {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.mensaje.error {
+  color: var(--sos);
+  font-weight: 700;
+}
+
+.mensaje.ok {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.btn.primary {
+  width: 100%;
+}
+
+.btn.secundario {
+  width: 100%;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--field-border);
+}
+
+.correo {
+  font-weight: 700;
+  word-break: break-all;
+}
