@@ -2,9 +2,18 @@
 // Autenticación con Supabase (cuentas por invitación)
 // ============================================
 
-// Se lee antes de crear el cliente, porque Supabase limpia el enlace al procesarlo.
-// Las invitaciones llegan con type=invite y la recuperación con type=recovery.
-let tipoEnlace = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type');
+// Detecta si la página se abrió desde un enlace de cuenta (invitación o recuperación).
+// Supabase puede devolverlo como #access_token...&type=invite o como ?code=...
+const parametrosHash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+const parametrosURL = new URLSearchParams(window.location.search);
+
+let vieneDeEnlaceDeCuenta =
+  parametrosHash.has('access_token') ||
+  parametrosHash.get('type') === 'invite' ||
+  parametrosHash.get('type') === 'recovery' ||
+  parametrosURL.has('code') ||
+  parametrosURL.get('type') === 'invite' ||
+  parametrosURL.get('type') === 'recovery';
 
 const supabaseClient = window.supabase.createClient(
   CONFIG.SUPABASE_URL,
@@ -44,9 +53,7 @@ function mensaje(selector, texto, tipo = 'error') {
 // ---------- Estado de la sesión ----------
 
 supabaseClient.auth.onAuthStateChange((evento, sesion) => {
-  const esEnlaceDeCuenta = tipoEnlace === 'invite' || tipoEnlace === 'recovery';
-
-  if (evento === 'PASSWORD_RECOVERY' || (sesion && esEnlaceDeCuenta)) {
+  if (evento === 'PASSWORD_RECOVERY' || (sesion && vieneDeEnlaceDeCuenta)) {
     mostrarAuth('auth-nueva-clave');
     return;
   }
@@ -77,7 +84,7 @@ $a('#formEntrar').addEventListener('submit', async (e) => {
   }
 });
 
-// ---------- Crear o cambiar contraseña (desde la invitación o recuperación) ----------
+// ---------- Crear o cambiar contraseña ----------
 
 $a('#formNuevaClave').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -97,7 +104,7 @@ $a('#formNuevaClave').addEventListener('submit', async (e) => {
     return mensaje('#msg-nueva-clave', 'No se pudo guardar. Pide un nuevo enlace e inténtalo de nuevo.');
   }
 
-  tipoEnlace = null;
+  vieneDeEnlaceDeCuenta = false;
   history.replaceState(null, '', window.location.pathname);
   const { data } = await supabaseClient.auth.getSession();
   entrarALaApp(data.session?.user);
