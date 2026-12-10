@@ -1,9 +1,3 @@
-// ============================================
-// Autenticación con Supabase (cuentas por invitación)
-// ============================================
-
-// Detecta si la página se abrió desde un enlace de cuenta (invitación o recuperación).
-// Supabase puede devolverlo como #access_token...&type=invite o como ?code=...
 const parametrosHash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
 const parametrosURL = new URLSearchParams(window.location.search);
 
@@ -22,7 +16,6 @@ const supabaseClient = window.supabase.createClient(
 
 const $a = (selector) => document.querySelector(selector);
 
-// ---------- Mostrar u ocultar pantallas ----------
 
 function mostrarContenidoApp(visible) {
   $a('.topbar').hidden = !visible;
@@ -50,7 +43,6 @@ function mensaje(selector, texto, tipo = 'error') {
   el.className = `mensaje ${tipo}`;
 }
 
-// ---------- Estado de la sesión ----------
 
 supabaseClient.auth.onAuthStateChange((evento, sesion) => {
   if (evento === 'PASSWORD_RECOVERY' || (sesion && vieneDeEnlaceDeCuenta)) {
@@ -65,7 +57,6 @@ supabaseClient.auth.onAuthStateChange((evento, sesion) => {
   }
 });
 
-// ---------- Iniciar sesión ----------
 
 $a('#formEntrar').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -84,7 +75,6 @@ $a('#formEntrar').addEventListener('submit', async (e) => {
   }
 });
 
-// ---------- Crear o cambiar contraseña ----------
 
 $a('#formNuevaClave').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -109,7 +99,6 @@ $a('#formNuevaClave').addEventListener('submit', async (e) => {
   entrarALaApp(data.user);
  });
 
-// ---------- Recuperar contraseña ----------
 
 $a('#linkOlvide').addEventListener('click', (e) => {
   e.preventDefault();
@@ -130,11 +119,9 @@ $a('#formRecuperar').addEventListener('submit', async (e) => {
     redirectTo: CONFIG.APP_URL,
   });
 
-  // Mismo mensaje exista o no el correo, para no revelar qué cuentas existen
   mensaje('#msg-recuperar', 'Si el correo está registrado, te enviamos un enlace para crear una nueva contraseña.', 'ok');
 });
 
-// ---------- Cerrar sesión ----------
 
 $a('#btnSalir').addEventListener('click', async () => {
   await supabaseClient.auth.signOut();
