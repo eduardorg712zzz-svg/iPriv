@@ -21,7 +21,6 @@
 </head>
 <body>
 
-  <!-- PANTALLAS DE ACCESO (se muestran si no hay sesión) -->
   <div id="pantalla-auth" hidden>
     <div class="auth-wrap">
       <h1 class="auth-titulo">iPriv</h1>
@@ -75,7 +74,6 @@
     </div>
   </div>
 
-  <!-- APP (se muestra con sesión iniciada) -->
   <header class="topbar" hidden>
     <h1>Mi Privada</h1>
     <button class="sos" id="sosBtn" type="button" aria-label="Alerta de emergencia. Mantén presionado dos segundos.">
@@ -156,7 +154,6 @@
 
   <div class="aviso" id="aviso" role="status" hidden></div>
 
-  <!-- Orden importante: librería de Supabase, configuración, autenticación y la app -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
     <script src="config.js?v=2"></script>
     <script src="auth.js?v=2"></script>
