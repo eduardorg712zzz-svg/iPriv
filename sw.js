@@ -2,7 +2,7 @@
 // Guarda la app en caché para que abra rápido y sin conexión.
 // Estrategia "red primero": si hay internet, usa la versión más nueva.
 
-const CACHE = 'mi-privada-v1';
+const CACHE = 'mi-privada-v2';
 const ARCHIVOS = [
   './',
   './index.html',
