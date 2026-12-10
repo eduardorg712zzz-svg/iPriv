@@ -99,10 +99,9 @@ $a('#formNuevaClave').addEventListener('submit', async (e) => {
     return mensaje('#msg-nueva-clave', 'Las contraseñas no coinciden.');
   }
 
-  const { data, error } = await supabaseClient.auth.updateUser({ password: clave });
-  if (error) {
-    console.error(error);
-    return mensaje('#msg-nueva-clave', `Error: ${error.message}`);
+  const { error } = await supabaseClient.auth.updateUser({ password: clave });
+    if (error) {
+      return mensaje('#msg-nueva-clave', 'No se pudo guardar. Pide un nuevo enlace e inténtalo de nuevo.');
   }
 
   vieneDeEnlaceDeCuenta = false;
