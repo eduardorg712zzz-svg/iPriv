@@ -1,10 +1,3 @@
-// ============================================
-// Mi Privada: lógica de la app (versión inicial)
-// Por ahora los datos viven en memoria.
-// Cuando conectemos Supabase, cada bloque marcado
-// con TODO se reemplaza por una llamada a la base de datos.
-// ============================================
-
 const LABELS = {
   clasificado: 'Clasificado',
   reporte: 'Reporte',
@@ -12,12 +5,10 @@ const LABELS = {
   alerta: 'Alerta',
 };
 
-// Sin 0, O, 1 ni I para que el código no se confunda al leerlo en la caseta
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_HOURS_VALID = 2;
 const SOS_HOLD_MS = 2000;
 
-// Datos de prueba
 const state = {
   publicaciones: [
     {
@@ -53,7 +44,6 @@ const state = {
   codigos: [],
 };
 
-// ---------- Utilidades ----------
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -68,7 +58,6 @@ const fmtHora = (fecha) =>
 const fmtFecha = (fecha) =>
   new Date(fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
-// ---------- Navegación entre pantallas ----------
 
 function mostrarVista(id) {
   document.querySelectorAll('.view').forEach((vista) => {
@@ -89,7 +78,6 @@ document.querySelectorAll('.tab').forEach((tab) => {
   tab.addEventListener('click', () => mostrarVista(tab.dataset.target));
 });
 
-// ---------- Aviso emergente ----------
 
 let avisoTimer = null;
 
@@ -101,7 +89,6 @@ function mostrarAviso(texto) {
   avisoTimer = setTimeout(() => { aviso.hidden = true; }, 4000);
 }
 
-// ---------- Feed ----------
 
 function renderFeed() {
   const feed = $('#feed');
@@ -129,7 +116,6 @@ function renderFeed() {
   `).join('');
 }
 
-// Publicar desde el formulario
 $('#formPublicar').addEventListener('submit', (e) => {
   e.preventDefault();
   const datos = Object.fromEntries(new FormData(e.target));
@@ -141,13 +127,11 @@ $('#formPublicar').addEventListener('submit', (e) => {
     fecha: new Date(),
   });
 
-  // TODO Supabase: insertar en la tabla "publicaciones"
   e.target.reset();
   renderFeed();
   mostrarVista('view-inicio');
 });
 
-// ---------- Códigos de acceso ----------
 
 function generarCodigo() {
   const numeros = new Uint32Array(6);
@@ -185,8 +169,6 @@ $('#formCodigo').addEventListener('submit', (e) => {
   const visitante = new FormData(e.target).get('visitante').trim();
   if (!visitante) return;
 
-  // TODO Supabase: el código debe generarse en el servidor (función de base de datos
-  // o Edge Function), no en el celular, para que no se pueda falsificar.
   state.codigos.unshift({
     id: crypto.randomUUID(),
     codigo: generarCodigo(),
@@ -198,7 +180,6 @@ $('#formCodigo').addEventListener('submit', (e) => {
   renderCodigos();
 });
 
-// ---------- Botón SOS (mantener presionado) ----------
 
 const sosBtn = $('#sosBtn');
 let sosTimer = null;
@@ -217,7 +198,6 @@ function cancelarSOS() {
 function activarSOS() {
   cancelarSOS();
 
-  // Vibración: funciona en Android. iPhone no la soporta en navegadores web.
   if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
 
   state.publicaciones.push({
@@ -230,8 +210,6 @@ function activarSOS() {
     estatus: 'activo',
   });
 
-  // TODO Supabase: insertar en "alertas" y disparar
-  // (1) notificación push a todos los vecinos y (2) aviso al vigilante.
   renderFeed();
   mostrarVista('view-inicio');
   mostrarAviso('Alerta registrada. Cuando se conecte la base de datos, avisará a vecinos y vigilancia.');
@@ -243,6 +221,5 @@ sosBtn.addEventListener('pointerdown', iniciarSOS);
 });
 sosBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// ---------- Inicio ----------
 
 renderFeed();
