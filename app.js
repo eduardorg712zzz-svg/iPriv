@@ -5,44 +5,9 @@ const LABELS = {
   alerta: 'Alerta',
 };
 
-const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const CODE_HOURS_VALID = 2;
 const SOS_HOLD_MS = 2000;
 
-const state = {
-  publicaciones: [
-    {
-      id: crypto.randomUUID(),
-      tipo: 'comunicado',
-      titulo: 'Corte de agua el jueves',
-      descripcion: 'Habrá corte de 9:00 a 13:00 por mantenimiento de la red.',
-      autor: 'Administración',
-      fecha: new Date(Date.now() - 3600 * 1000),
-      estatus: 'activo',
-    },
-    {
-      id: crypto.randomUUID(),
-      tipo: 'reporte',
-      titulo: 'Luminaria apagada',
-      descripcion: 'La luz de la calle no enciende desde anoche.',
-      autor: 'Vecino',
-      fecha: new Date(Date.now() - 2 * 3600 * 1000),
-      estatus: 'activo',
-    },
-    {
-      id: crypto.randomUUID(),
-      tipo: 'clasificado',
-      titulo: 'Bicicleta en venta',
-      descripcion: 'Rodada 26, en buen estado.',
-      precio: '1200',
-      telefono: '',
-      autor: 'Vecino',
-      fecha: new Date(Date.now() - 5 * 3600 * 1000),
-      estatus: 'activo',
-    },
-  ],
-  codigos: [],
-};
+let usuarioActual = null;
 
 
 const $ = (selector) => document.querySelector(selector);
@@ -58,6 +23,16 @@ const fmtHora = (fecha) =>
 const fmtFecha = (fecha) =>
   new Date(fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
+let avisoTimer = null;
+
+function mostrarAviso(texto) {
+  const aviso = $('#aviso');
+  aviso.textContent = texto;
+  aviso.hidden = false;
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => { aviso.hidden = true; }, 4000);
+}
+
 
 function mostrarVista(id) {
   document.querySelectorAll('.view').forEach((vista) => {
@@ -70,7 +45,9 @@ function mostrarVista(id) {
       tab.removeAttribute('aria-current');
     }
   });
-  if (id === 'view-codigos') renderCodigos();
+
+  if (id === 'view-inicio') cargarFeed();
+  if (id === 'view-codigos') cargarCodigos();
   window.scrollTo(0, 0);
 }
 
@@ -79,105 +56,138 @@ document.querySelectorAll('.tab').forEach((tab) => {
 });
 
 
-let avisoTimer = null;
+function tarjetaPublicacion(p) {
+  const esMia = p.autor_id === usuarioActual?.id;
+  const autor = esMia ? 'Tú' : (p.perfiles?.nombre || 'Vecino');
+  const casa = !esMia && p.perfiles?.casa ? `, casa ${p.perfiles.casa}` : '';
+  const resuelto = p.estatus === 'resuelto';
 
-function mostrarAviso(texto) {
-  const aviso = $('#aviso');
-  aviso.textContent = texto;
-  aviso.hidden = false;
-  clearTimeout(avisoTimer);
-  avisoTimer = setTimeout(() => { aviso.hidden = true; }, 4000);
-}
-
-
-function renderFeed() {
-  const feed = $('#feed');
-  const items = [...state.publicaciones].sort((a, b) => b.fecha - a.fecha);
-
-  if (items.length === 0) {
-    feed.innerHTML = '<p class="empty">Todavía no hay publicaciones. Usa "Publicar" para compartir algo con tus vecinos.</p>';
-    return;
-  }
-
-  feed.innerHTML = items.map((p) => `
-    <article class="card tipo-${p.tipo}">
+  return `
+    <article class="card tipo-${escapeHTML(p.tipo)}">
       <header class="card-head">
-        <span class="tag">${LABELS[p.tipo] ?? escapeHTML(p.tipo)}</span>
-        <time datetime="${new Date(p.fecha).toISOString()}">${fmtFecha(p.fecha)}, ${fmtHora(p.fecha)}</time>
+        <span class="tag">${LABELS[p.tipo] ?? escapeHTML(p.tipo)}${resuelto ? ' (resuelto)' : ''}</span>
+        <time datetime="${escapeHTML(p.created_at)}">${fmtFecha(p.created_at)}, ${fmtHora(p.created_at)}</time>
       </header>
       <h3>${escapeHTML(p.titulo)}</h3>
       ${p.descripcion ? `<p>${escapeHTML(p.descripcion)}</p>` : ''}
       <footer class="card-foot">
-        <span>${escapeHTML(p.autor)}</span>
-        ${p.precio ? `<strong>$${escapeHTML(p.precio)}</strong>` : ''}
+        <span>${escapeHTML(autor + casa)}</span>
+        ${p.precio != null ? `<strong>$${Number(p.precio).toLocaleString('es-MX')}</strong>` : ''}
         ${p.telefono ? `<a href="tel:${escapeHTML(p.telefono)}">Llamar</a>` : ''}
       </footer>
     </article>
-  `).join('');
+  `;
 }
 
-$('#formPublicar').addEventListener('submit', (e) => {
+async function cargarFeed() {
+  const feed = $('#feed');
+
+  const { data, error } = await supabaseClient
+    .from('publicaciones')
+    .select('id, autor_id, tipo, titulo, descripcion, precio, telefono, estatus, created_at, perfiles(nombre, casa)')
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (error) {
+    console.error(error);
+    feed.innerHTML = '<p class="empty">No se pudieron cargar las publicaciones. Intenta de nuevo.</p>';
+    return;
+  }
+
+  if (data.length === 0) {
+    feed.innerHTML = '<p class="empty">Todavía no hay publicaciones. Usa "Publicar" para compartir algo con tus vecinos.</p>';
+    return;
+  }
+
+  feed.innerHTML = data.map(tarjetaPublicacion).join('');
+}
+
+$('#formPublicar').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const boton = e.target.querySelector('button[type="submit"]');
   const datos = Object.fromEntries(new FormData(e.target));
 
-  state.publicaciones.push({
-    id: crypto.randomUUID(),
-    ...datos,
-    autor: 'Tú',
-    fecha: new Date(),
+  const precioTexto = datos.precio.trim();
+  const precio = precioTexto ? Number(precioTexto) : null;
+  if (precio !== null && (Number.isNaN(precio) || precio < 0)) {
+    mostrarAviso('El precio debe ser un número válido.');
+    return;
+  }
+
+  boton.disabled = true;
+  const { error } = await supabaseClient.from('publicaciones').insert({
+    autor_id: usuarioActual.id,
+    tipo: datos.tipo,
+    titulo: datos.titulo.trim(),
+    descripcion: datos.descripcion.trim() || null,
+    precio,
+    telefono: datos.telefono.trim() || null,
+    estatus: datos.estatus,
   });
+  boton.disabled = false;
+
+  if (error) {
+    console.error(error);
+    mostrarAviso('No se pudo publicar. Intenta de nuevo.');
+    return;
+  }
 
   e.target.reset();
-  renderFeed();
   mostrarVista('view-inicio');
 });
 
 
-function generarCodigo() {
-  const numeros = new Uint32Array(6);
-  crypto.getRandomValues(numeros);
-  return Array.from(numeros, (n) => CODE_ALPHABET[n % CODE_ALPHABET.length]).join('');
-}
-
-function renderCodigos() {
+async function cargarCodigos() {
   const lista = $('#listaCodigos');
-  const ahora = Date.now();
 
-  if (state.codigos.length === 0) {
-    lista.innerHTML = '';
+  const { data, error } = await supabaseClient
+    .from('codigos_acceso')
+    .select('id, codigo, visitante, expira_at')
+    .order('created_at', { ascending: false })
+    .limit(20);
+
+  if (error) {
+    console.error(error);
+    lista.innerHTML = '<li class="hint">No se pudieron cargar los códigos.</li>';
     return;
   }
 
-  lista.innerHTML = state.codigos.map((c) => {
-    const vigente = c.expira > ahora;
+  const ahora = Date.now();
+  lista.innerHTML = data.map((c) => {
+    const vigente = new Date(c.expira_at).getTime() > ahora;
     return `
       <li class="codigo ${vigente ? '' : 'caducado'}">
         <div>
-          <p class="codigo-valor">${c.codigo}</p>
+          <p class="codigo-valor">${escapeHTML(c.codigo)}</p>
           <p class="hint">Para ${escapeHTML(c.visitante)}</p>
         </div>
         <span class="codigo-estado">
-          ${vigente ? `Vigente hasta las ${fmtHora(c.expira)}` : 'Caducado'}
+          ${vigente ? `Vigente hasta las ${fmtHora(c.expira_at)}` : 'Caducado'}
         </span>
       </li>
     `;
   }).join('');
 }
 
-$('#formCodigo').addEventListener('submit', (e) => {
+$('#formCodigo').addEventListener('submit', async (e) => {
   e.preventDefault();
   const visitante = new FormData(e.target).get('visitante').trim();
   if (!visitante) return;
 
-  state.codigos.unshift({
-    id: crypto.randomUUID(),
-    codigo: generarCodigo(),
-    visitante,
-    expira: Date.now() + CODE_HOURS_VALID * 3600 * 1000,
-  });
+  const boton = e.target.querySelector('button[type="submit"]');
+  boton.disabled = true;
+
+  const { error } = await supabaseClient.rpc('generar_codigo_acceso', { p_visitante: visitante });
+  boton.disabled = false;
+
+  if (error) {
+    console.error(error);
+    mostrarAviso('No se pudo generar el código. Intenta de nuevo.');
+    return;
+  }
 
   e.target.reset();
-  renderCodigos();
+  cargarCodigos();
 });
 
 
@@ -195,24 +205,28 @@ function cancelarSOS() {
   sosBtn.classList.remove('holding');
 }
 
-function activarSOS() {
+async function activarSOS() {
   cancelarSOS();
 
   if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if (!usuarioActual) return;
 
-  state.publicaciones.push({
-    id: crypto.randomUUID(),
+  const { error } = await supabaseClient.from('publicaciones').insert({
+    autor_id: usuarioActual.id,
     tipo: 'alerta',
     titulo: 'Alerta de emergencia',
     descripcion: 'Un vecino pidió ayuda desde la app.',
-    autor: 'Tú',
-    fecha: new Date(),
     estatus: 'activo',
   });
 
-  renderFeed();
+  if (error) {
+    console.error(error);
+    mostrarAviso('No se pudo enviar la alerta. Avisa al vigilante por otro medio.');
+    return;
+  }
+
   mostrarVista('view-inicio');
-  mostrarAviso('Alerta registrada. Cuando se conecte la base de datos, avisará a vecinos y vigilancia.');
+  mostrarAviso('Alerta publicada. Las notificaciones al vigilante llegan en el siguiente paso.');
 }
 
 sosBtn.addEventListener('pointerdown', iniciarSOS);
@@ -222,4 +236,16 @@ sosBtn.addEventListener('pointerdown', iniciarSOS);
 sosBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 
 
-renderFeed();
+supabaseClient.auth.onAuthStateChange((evento, sesion) => {
+  usuarioActual = sesion?.user ?? null;
+
+  if (!usuarioActual) {
+    $('#feed').innerHTML = '';
+    $('#listaCodigos').innerHTML = '';
+    return;
+  }
+
+  if (['INITIAL_SESSION', 'SIGNED_IN', 'USER_UPDATED'].includes(evento)) {
+    cargarFeed();
+  }
+});
