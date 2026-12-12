@@ -124,4 +124,110 @@
       r.className = `resultado ${tipo}`;
       r.innerHTML = `
         <strong>${escapeHTML(titulo)}</strong>
-        ${detalle ? `<span class="hint">${escapeHTML(detalle)}
+        ${detalle ? `<span class="hint">${escapeHTML(detalle)}</span>` : ''}
+      `;
+    }
+
+    async function validar(codigo) {
+      pausado = true;
+      const limpio = codigo.trim().toUpperCase();
+      mostrarResultado('Validando...', 'neutral');
+
+      const { data, error } = await sb.rpc('validar_codigo', { p_codigo: limpio });
+
+      if (error) {
+        console.error(error);
+        const sinPermiso = error.message.includes('Solo el vigilante');
+        mostrarResultado(
+          sinPermiso ? 'Tu cuenta no es de vigilante.' : 'No se pudo validar. Intenta de nuevo.',
+          'error'
+        );
+      } else if (!data.ok) {
+        mostrarResultado(data.mensaje, 'error');
+      } else {
+        const casa = data.casa ? `, casa ${data.casa}` : '';
+        mostrarResultado(`Acceso permitido: ${data.visitante}`, 'ok', `Residente: ${data.residente}${casa}`);
+      }
+
+      setTimeout(() => { pausado = false; }, 3000);
+    }
+
+    async function activarCamara() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false,
+        });
+        const video = $('#video');
+        video.srcObject = stream;
+        await video.play();
+        requestAnimationFrame(escanearCuadro);
+      } catch (err) {
+        console.error(err);
+        $('#estadoCamara').textContent =
+          'No se pudo abrir la cámara. Revisa los permisos de Safari o escribe el código abajo.';
+      }
+    }
+
+    function escanearCuadro() {
+      const video = $('#video');
+
+      if (!pausado && video.readyState === video.HAVE_ENOUGH_DATA) {
+        const escala = Math.min(1, 640 / video.videoWidth);
+        lienzo.width = Math.round(video.videoWidth * escala);
+        lienzo.height = Math.round(video.videoHeight * escala);
+        ctx.drawImage(video, 0, 0, lienzo.width, lienzo.height);
+
+        const imagen = ctx.getImageData(0, 0, lienzo.width, lienzo.height);
+        const lectura = jsQR(imagen.data, imagen.width, imagen.height);
+
+        if (lectura && lectura.data) {
+          const ahora = Date.now();
+          const repetido = lectura.data === ultimoCodigo && ahora - ultimoTiempo < 15000;
+          if (!repetido) {
+            ultimoCodigo = lectura.data;
+            ultimoTiempo = ahora;
+            validar(lectura.data);
+          }
+        }
+      }
+
+      requestAnimationFrame(escanearCuadro);
+    }
+
+    $('#formManual').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const codigo = new FormData(e.target).get('codigo').trim();
+      if (codigo) validar(codigo);
+      e.target.reset();
+    });
+
+    async function iniciar() {
+      const { data } = await sb.auth.getSession();
+
+      if (!data.session) {
+        $('#sinSesion').hidden = false;
+        return;
+      }
+
+      const { data: perfil } = await sb
+        .from('perfiles')
+        .select('rol')
+        .eq('id', data.session.user.id)
+        .single();
+
+      if (!perfil || !['vigilante', 'admin'].includes(perfil.rol)) {
+        $('#sinSesion p').textContent = 'Esta página es solo para el vigilante de la caseta.';
+        $('#sinSesion a').hidden = true;
+        $('#sinSesion').hidden = false;
+        return;
+      }
+
+      $('#contenido').hidden = false;
+      activarCamara();
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>
