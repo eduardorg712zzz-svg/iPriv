@@ -137,6 +137,29 @@ $('#formPublicar').addEventListener('submit', async (e) => {
 });
 
 
+function mostrarQR(codigo, visitante, expira) {
+  if (typeof QRCode === 'undefined') {
+    mostrarAviso('No se cargó la librería del QR. Recarga la página.');
+    return;
+  }
+
+  QRCode.toDataURL(codigo, {
+    width: 280,
+    margin: 2,
+    color: { dark: '#172225', light: '#FFFFFF' },
+  }).then((url) => {
+    $('#qrImagen').src = url;
+  });
+
+  $('#qrCodigo').textContent = codigo;
+  $('#qrDetalle').textContent = `Para ${visitante}. Vigente hasta las ${fmtHora(expira)}.`;
+  $('#modalQR').hidden = false;
+}
+
+$('#cerrarQR').addEventListener('click', () => {
+  $('#modalQR').hidden = true;
+});
+
 async function cargarCodigos() {
   const lista = $('#listaCodigos');
 
@@ -160,6 +183,12 @@ async function cargarCodigos() {
         <div>
           <p class="codigo-valor">${escapeHTML(c.codigo)}</p>
           <p class="hint">Para ${escapeHTML(c.visitante)}</p>
+          ${vigente ? `
+            <button class="btn-link" type="button"
+              data-codigo="${escapeHTML(c.codigo)}"
+              data-visitante="${escapeHTML(c.visitante)}"
+              data-expira="${escapeHTML(c.expira_at)}">Ver QR</button>
+          ` : ''}
         </div>
         <span class="codigo-estado">
           ${vigente ? `Vigente hasta las ${fmtHora(c.expira_at)}` : 'Caducado'}
@@ -169,6 +198,12 @@ async function cargarCodigos() {
   }).join('');
 }
 
+$('#listaCodigos').addEventListener('click', (e) => {
+  const boton = e.target.closest('[data-codigo]');
+  if (!boton) return;
+  mostrarQR(boton.dataset.codigo, boton.dataset.visitante, boton.dataset.expira);
+});
+
 $('#formCodigo').addEventListener('submit', async (e) => {
   e.preventDefault();
   const visitante = new FormData(e.target).get('visitante').trim();
@@ -177,7 +212,9 @@ $('#formCodigo').addEventListener('submit', async (e) => {
   const boton = e.target.querySelector('button[type="submit"]');
   boton.disabled = true;
 
-  const { error } = await supabaseClient.rpc('generar_codigo_acceso', { p_visitante: visitante });
+  const { data: codigo, error } = await supabaseClient.rpc('generar_codigo_acceso', {
+    p_visitante: visitante,
+  });
   boton.disabled = false;
 
   if (error) {
@@ -187,6 +224,8 @@ $('#formCodigo').addEventListener('submit', async (e) => {
   }
 
   e.target.reset();
+  const expira = new Date(Date.now() + 2 * 3600 * 1000).toISOString();
+  mostrarQR(codigo, visitante, expira);
   cargarCodigos();
 });
 
