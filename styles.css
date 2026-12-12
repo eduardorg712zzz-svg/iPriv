@@ -1,7 +1,3 @@
-/* ============================================
-   Mi Privada: estilos (móvil primero)
-   ============================================ */
-
 @property --p {
   syntax: '<percentage>';
   inherits: false;
@@ -49,7 +45,6 @@ main {
   padding: 16px;
 }
 
-/* ---------- Barra superior ---------- */
 
 .topbar {
   display: flex;
@@ -66,7 +61,6 @@ main {
   font-weight: 700;
 }
 
-/* ---------- Botón SOS (mantener presionado 2 s) ---------- */
 
 .sos {
   --p: 0%;
@@ -117,7 +111,6 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
-/* ---------- Vistas ---------- */
 
 .view { display: none; }
 .view.active { display: block; }
@@ -138,7 +131,6 @@ h2 {
   padding: 32px 8px;
 }
 
-/* ---------- Tarjetas del feed ---------- */
 
 .card {
   --card-color: var(--line);
@@ -197,7 +189,6 @@ h2 {
   padding: 6px 0;
 }
 
-/* ---------- Formularios ---------- */
 
 .form {
   display: grid;
@@ -238,7 +229,6 @@ textarea {
   color: #fff;
 }
 
-/* ---------- Códigos de acceso ---------- */
 
 .lista {
   list-style: none;
@@ -280,7 +270,6 @@ textarea {
   color: var(--muted);
 }
 
-/* ---------- Barra inferior ---------- */
 
 .tabbar {
   position: fixed;
@@ -311,7 +300,6 @@ textarea {
   box-shadow: inset 0 3px 0 var(--accent);
 }
 
-/* ---------- Aviso emergente ---------- */
 
 .aviso {
   position: fixed;
@@ -327,8 +315,61 @@ textarea {
   border-radius: 12px;
 }
 
-/* ---------- Movimiento reducido ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .sos.holding { animation: none; }
+}
+
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(23, 34, 37, 0.6);
+}
+
+.modal-caja {
+  width: 100%;
+  max-width: 360px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.modal-caja h2 {
+  margin: 0;
+}
+
+#qrImagen {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+}
+
+.qr-codigo {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.modal-caja .btn {
+  width: 100%;
+}
+
+.btn-link {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
