@@ -43,15 +43,31 @@ function mensaje(selector, texto, tipo = 'error') {
   el.className = `mensaje ${tipo}`;
 }
 
+function terminarEnlaceDeCuenta() {
+  vieneDeEnlaceDeCuenta = false;
+  history.replaceState(null, '', window.location.pathname);
+}
+
 
 supabaseClient.auth.onAuthStateChange((evento, sesion) => {
-  if (evento === 'PASSWORD_RECOVERY' || (sesion && vieneDeEnlaceDeCuenta)) {
+  if (evento === 'PASSWORD_RECOVERY') {
+    vieneDeEnlaceDeCuenta = true;
     mostrarAuth('auth-nueva-clave');
     return;
   }
 
-  if (sesion) {
+  if (evento === 'USER_UPDATED' && sesion) {
+    terminarEnlaceDeCuenta();
     entrarALaApp(sesion.user);
+    return;
+  }
+
+  if (sesion) {
+    if (vieneDeEnlaceDeCuenta) {
+      mostrarAuth('auth-nueva-clave');
+    } else {
+      entrarALaApp(sesion.user);
+    }
   } else {
     mostrarAuth('auth-entrar');
   }
@@ -68,7 +84,7 @@ $a('#formEntrar').addEventListener('submit', async (e) => {
     password: datos.get('password'),
   });
 
-     if (error) {
+  if (error) {
     mensaje('#msg-entrar', 'Correo o contraseña incorrectos.');
   } else {
     e.target.reset();
@@ -81,6 +97,7 @@ $a('#formNuevaClave').addEventListener('submit', async (e) => {
   const datos = new FormData(e.target);
   const clave = datos.get('clave');
   const confirmar = datos.get('confirmar');
+  const boton = e.target.querySelector('button[type="submit"]');
 
   if (clave.length < 8) {
     return mensaje('#msg-nueva-clave', 'La contraseña debe tener al menos 8 caracteres.');
@@ -89,15 +106,27 @@ $a('#formNuevaClave').addEventListener('submit', async (e) => {
     return mensaje('#msg-nueva-clave', 'Las contraseñas no coinciden.');
   }
 
+  boton.disabled = true;
   const { error } = await supabaseClient.auth.updateUser({ password: clave });
-    if (error) {
-      return mensaje('#msg-nueva-clave', 'No se pudo guardar. Pide un nuevo enlace e inténtalo de nuevo.');
+  boton.disabled = false;
+
+  if (!error) {
+    terminarEnlaceDeCuenta();
+    const { data } = await supabaseClient.auth.getSession();
+    return entrarALaApp(data.session?.user);
   }
 
-  vieneDeEnlaceDeCuenta = false;
-  history.replaceState(null, '', window.location.pathname);
-  entrarALaApp(data.user);
- });
+  const yaCambiada = /different|diferente|same|igual/i.test(error.message);
+  const { data } = await supabaseClient.auth.getSession();
+
+  if (yaCambiada && data.session) {
+    terminarEnlaceDeCuenta();
+    return entrarALaApp(data.session.user);
+  }
+
+  console.error(error);
+  mensaje('#msg-nueva-clave', 'No se pudo guardar. Pide un nuevo enlace e inténtalo de nuevo.');
+});
 
 
 $a('#linkOlvide').addEventListener('click', (e) => {
