@@ -143,22 +143,21 @@ function mostrarQR(codigo, visitante, expira) {
     return;
   }
 
-  QRCode.toDataURL(codigo, {
+  const contenedor = $('#qrContenedor');
+  contenedor.innerHTML = '';
+  new QRCode(contenedor, {
+    text: codigo,
     width: 280,
-    margin: 2,
-    color: { dark: '#172225', light: '#FFFFFF' },
-  }).then((url) => {
-    $('#qrImagen').src = url;
+    height: 280,
+    colorDark: '#172225',
+    colorLight: '#FFFFFF',
+    correctLevel: QRCode.CorrectLevel.M,
   });
 
   $('#qrCodigo').textContent = codigo;
   $('#qrDetalle').textContent = `Para ${visitante}. Vigente hasta las ${fmtHora(expira)}.`;
   $('#modalQR').hidden = false;
 }
-
-$('#cerrarQR').addEventListener('click', () => {
-  $('#modalQR').hidden = true;
-});
 
 async function cargarCodigos() {
   const lista = $('#listaCodigos');
