@@ -299,3 +299,9 @@ supabaseClient.auth.onAuthStateChange((evento, sesion) => {
     });
   }
 });
+
+$('#btnAlertas').addEventListener('click', async () => {
+  if (!usuarioActual) return;
+  const resultado = await activarNotificaciones(supabaseClient, usuarioActual.id);
+  mostrarAviso(resultado.ok ? 'Alertas activadas en este celular.' : resultado.motivo);
+});
