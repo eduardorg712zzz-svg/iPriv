@@ -347,7 +347,15 @@ textarea {
   margin: 0;
 }
 
-#qrImagen {
+#qrContenedor {
+  width: 100%;
+  max-width: 280px;
+  display: grid;
+  place-items: center;
+}
+
+#qrContenedor img,
+#qrContenedor canvas {
   width: 100%;
   max-width: 280px;
   height: auto;
