@@ -287,3 +287,15 @@ supabaseClient.auth.onAuthStateChange((evento, sesion) => {
     cargarFeed();
   }
 });
+
+let alertasIniciadas = false;
+
+supabaseClient.auth.onAuthStateChange((evento, sesion) => {
+  if (sesion && !alertasIniciadas) {
+    alertasIniciadas = true;
+    iniciarAlertas(supabaseClient, {
+      usuarioId: sesion.user.id,
+      alRecibir: () => cargarFeed(),
+    });
+  }
+});
