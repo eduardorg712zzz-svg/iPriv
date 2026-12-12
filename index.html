@@ -155,7 +155,7 @@
   <div class="modal" id="modalQR" role="dialog" aria-modal="true" aria-labelledby="qrTitulo" hidden>
     <div class="modal-caja">
       <h2 id="qrTitulo">Código de acceso</h2>
-      <img id="qrImagen" alt="Código QR de acceso" />
+      <div id="qrContenedor" role="img" aria-label="Código QR de acceso"></div>
       <p class="qr-codigo" id="qrCodigo"></p>
       <p class="hint" id="qrDetalle"></p>
       <p class="hint">Muéstrale este QR al vigilante en la caseta.</p>
@@ -166,7 +166,7 @@
   <div class="aviso" id="aviso" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="config.js?v=2"></script>
     <script src="auth.js?v=2"></script>
     <script src="app.js?v=4"></script>
