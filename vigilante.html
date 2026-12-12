@@ -99,6 +99,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="config.js"></script>
+  <script src="alertas.js?v=8"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
 
@@ -224,6 +225,21 @@
       }
 
       $('#contenido').hidden = false;
+            iniciarAlertas(sb, {
+        alRecibir: async (alerta) => {
+          const { data: autor } = await sb
+            .from('perfiles')
+            .select('nombre, casa')
+            .eq('id', alerta.autor_id)
+            .single();
+
+          if (autor) {
+            mostrarBannerAlerta(
+              `SOS de ${autor.nombre}${autor.casa ? ', casa ' + autor.casa : ''}. Toca para cerrar.`
+            );
+          }
+        },
+      });
       activarCamara();
     }
 
