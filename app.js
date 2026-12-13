@@ -563,3 +563,197 @@ supabaseClient.auth.onAuthStateChange((evento, sesion) => {
     }
   }, 0);
 });
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIAS_RESERVA = 60;
+
+let amenidades = [];
+let amenidadActual = null;
+let reservasRango = [];
+let mesVisible = null;
+
+const claveFecha = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const hoyLocal = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+async function iniciarReservas() {
+  if (amenidades.length === 0) {
+    const { data, error } = await supabaseClient
+      .from('amenidades')
+      .select('id, nombre')
+      .order('nombre');
+
+    if (error) {
+      console.error(error);
+      return mostrarAviso('No se pudieron cargar las amenidades.');
+    }
+
+    amenidades = data;
+    amenidadActual = data[0]?.id ?? null;
+    mesVisible = hoyLocal();
+    mesVisible.setDate(1);
+    renderSelectorAmenidad();
+  }
+  cargarCalendarioDatos();
+}
+
+async function cargarCalendarioDatos() {
+  const hoy = hoyLocal();
+  const limite = new Date(hoy);
+  limite.setDate(limite.getDate() + DIAS_RESERVA);
+
+  const { data, error } = await supabaseClient.rpc('calendario_amenidades', {
+    p_desde: claveFecha(hoy),
+    p_hasta: claveFecha(limite),
+  });
+
+  if (error) {
+    console.error(error);
+    return mostrarAviso('No se pudo cargar el calendario.');
+  }
+
+  reservasRango = data ?? [];
+  renderCalendario();
+}
+
+function renderSelectorAmenidad() {
+  $('#selectorAmenidad').innerHTML = amenidades.map((a) => `
+    <button type="button" class="chip ${a.id === amenidadActual ? 'activa' : ''}"
+      data-amenidad="${a.id}">${escapeHTML(a.nombre)}</button>
+  `).join('');
+}
+
+function renderCalendario() {
+  const año = mesVisible.getFullYear();
+  const mes = mesVisible.getMonth();
+  const hoy = hoyLocal();
+  const limite = new Date(hoy);
+  limite.setDate(limite.getDate() + DIAS_RESERVA);
+  const hoyClave = claveFecha(hoy);
+  const limiteClave = claveFecha(limite);
+
+  $('#tituloMes').textContent = `${MESES[mes]} ${año}`;
+  $('#mesAnterior').disabled = (año * 12 + mes) <= (hoy.getFullYear() * 12 + hoy.getMonth());
+  $('#mesSiguiente').disabled = (año * 12 + mes) >= (limite.getFullYear() * 12 + limite.getMonth());
+
+  const primerDia = new Date(año, mes, 1).getDay();
+  const diasMes = new Date(año, mes + 1, 0).getDate();
+
+  let html = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
+    .map((d) => `<div class="cal-cab">${d}</div>`).join('');
+  html += '<div></div>'.repeat(primerDia);
+
+  for (let dia = 1; dia <= diasMes; dia++) {
+    const fecha = claveFecha(new Date(año, mes, dia));
+    const reserva = reservasRango.find((r) => r.amenidad_id === amenidadActual && r.fecha === fecha);
+
+    let clase = 'libre';
+    let atributos = `data-fecha="${fecha}"`;
+
+    if (fecha < hoyClave || fecha > limiteClave) {
+      clase = 'no-disponible';
+    } else if (reserva?.es_mia) {
+      clase = 'mia';
+      atributos += ` data-reserva="${reserva.reservacion_id}"`;
+    } else if (reserva) {
+      clase = 'ocupado';
+    }
+
+    const deshabilitado = clase === 'libre' || clase === 'mia' ? '' : 'disabled';
+    html += `<button type="button" class="cal-dia ${clase}" ${atributos} ${deshabilitado}>${dia}</button>`;
+  }
+
+  $('#calendario').innerHTML = html;
+
+  const mias = reservasRango.filter((r) => r.es_mia);
+  $('#misReservas').innerHTML = mias.length === 0
+    ? '<p class="hint">No tienes reservaciones activas.</p>'
+    : mias.map((r) => {
+        const nombre = amenidades.find((a) => a.id === r.amenidad_id)?.nombre ?? 'Amenidad';
+        const cuando = new Date(`${r.fecha}T12:00:00`).toLocaleDateString('es-MX', {
+          weekday: 'long', day: 'numeric', month: 'long',
+        });
+        return `
+          <div class="reserva-mia">
+            <span>${escapeHTML(nombre)}, ${escapeHTML(cuando)}</span>
+            <button class="btn-link peligro" type="button" data-reserva="${r.reservacion_id}">Cancelar</button>
+          </div>
+        `;
+      }).join('');
+}
+
+async function reservarDia(fecha) {
+  const nombre = amenidades.find((a) => a.id === amenidadActual)?.nombre ?? 'la amenidad';
+  if (!confirm(`¿Apartar ${nombre.toLowerCase()} el ${fecha}?`)) return;
+
+  const { error } = await supabaseClient.rpc('reservar_amenidad', {
+    p_amenidad_id: amenidadActual,
+    p_fecha: fecha,
+  });
+
+  if (error) {
+    console.error(error);
+    const m = error.message;
+    return mostrarAviso(
+      m.includes('ya está apartado') ? 'Ese día ya está apartado.'
+        : m.includes('activa') ? 'Ya tienes una reservación activa. Cancélala para apartar otra.'
+        : m.includes('60 días') ? 'Solo puedes apartar con hasta 60 días de anticipación.'
+        : 'No se pudo apartar. Intenta de nuevo.'
+    );
+  }
+
+  mostrarAviso('Día apartado.');
+  cargarCalendarioDatos();
+}
+
+async function cancelarReserva(id) {
+  if (!confirm('¿Cancelar esta reservación?')) return;
+
+  const { error } = await supabaseClient.rpc('cancelar_reservacion', { p_id: id });
+
+  if (error) {
+    console.error(error);
+    return mostrarAviso('No se pudo cancelar la reservación.');
+  }
+
+  mostrarAviso('Reservación cancelada.');
+  cargarCalendarioDatos();
+}
+
+async function manejarClicReserva(e) {
+  const boton = e.target.closest('[data-fecha], [data-reserva]');
+  if (!boton || boton.disabled) return;
+
+  if (boton.dataset.reserva) return cancelarReserva(boton.dataset.reserva);
+  if (boton.dataset.fecha) return reservarDia(boton.dataset.fecha);
+}
+
+$('#selectorAmenidad').addEventListener('click', (e) => {
+  const boton = e.target.closest('[data-amenidad]');
+  if (!boton) return;
+  amenidadActual = boton.dataset.amenidad;
+  renderSelectorAmenidad();
+  renderCalendario();
+});
+
+$('#mesAnterior').addEventListener('click', () => {
+  mesVisible.setMonth(mesVisible.getMonth() - 1);
+  renderCalendario();
+});
+
+$('#mesSiguiente').addEventListener('click', () => {
+  mesVisible.setMonth(mesVisible.getMonth() + 1);
+  renderCalendario();
+});
+
+$('#calendario').addEventListener('click', manejarClicReserva);
+$('#misReservas').addEventListener('click', manejarClicReserva);
+
+document.querySelector('[data-target="view-reservar"]')
+  .addEventListener('click', iniciarReservas);
