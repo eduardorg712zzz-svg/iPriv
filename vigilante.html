@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Caseta · Mi Privada</title>
   <meta name="theme-color" content="#172225" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=13" />
   <style>
     .caseta {
       max-width: 480px;
@@ -41,7 +41,7 @@
       display: grid;
       gap: 6px;
       align-content: center;
-      min-height: 110px;
+      min-height: 90px;
       padding: 18px;
       text-align: center;
       border-radius: var(--radius);
@@ -52,10 +52,71 @@
     }
     .resultado.ok { background: #E6F2EC; }
     .resultado.error { background: #FDECEE; }
+    .panel {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      background: var(--surface);
+      border-radius: var(--radius);
+    }
+    .panel h2 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    .panel p {
+      margin: 0;
+    }
+    .panel form {
+      display: grid;
+      gap: 12px;
+    }
+    .panel label {
+      display: grid;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .panel input,
+    .panel select {
+      font: inherit;
+      font-weight: 400;
+      padding: 12px;
+      border: 1px solid var(--field-border);
+      border-radius: 10px;
+      width: 100%;
+      background: #fff;
+      color: var(--ink);
+    }
+    .fila-botones {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn.secundario {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--field-border);
+    }
     .enlace-boton {
       display: block;
       text-align: center;
       text-decoration: none;
+    }
+    .bitacora-lista {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .bitacora-lista li {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    .bitacora-lista .hint {
+      margin: 2px 0 0;
     }
   </style>
 </head>
@@ -69,20 +130,59 @@
 
     <div id="sinSesion" hidden>
       <p>Primero inicia sesión en la app de la privada.</p>
-      <a class="btn primary enlace-boton" href="index.html">Ir a iniciar sesión</a>
+      <a class="btn primary enlace-boton" id="enlaceLogin" href="index.html">Ir a iniciar sesión</a>
     </div>
 
     <div id="contenido" hidden>
+
       <div class="visor">
         <video id="video" playsinline muted></video>
         <div class="marco"></div>
       </div>
       <canvas id="lienzo" hidden></canvas>
-
       <p class="hint" id="estadoCamara">Apunta la cámara al QR del residente.</p>
 
       <section class="resultado" id="resultado" aria-live="polite">
         <strong>Esperando código</strong>
+      </section>
+
+      <!-- ENTRADA: datos de la visita -->
+      <section class="panel" id="panelEntrada" hidden>
+        <h2>Registrar entrada</h2>
+        <div id="infoEntrada"></div>
+        <form id="formEntrada">
+          <label>
+            Nombre completo
+            <input name="nombre" required maxlength="120" autocapitalize="words" />
+          </label>
+          <label>
+            Tipo de identificación
+            <select name="tipo" required>
+              <option value="INE">INE</option>
+              <option value="Pasaporte">Pasaporte</option>
+              <option value="Licencia">Licencia de conducir</option>
+              <option value="Otra">Otra</option>
+            </select>
+          </label>
+          <label>
+            Placas del carro (opcional)
+            <input name="placas" maxlength="15" autocapitalize="characters" autocorrect="off" spellcheck="false" />
+          </label>
+          <div class="fila-botones">
+            <button class="btn secundario" type="button" id="cancelarEntrada">Cancelar</button>
+            <button class="btn primary" type="submit">Registrar entrada</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- SALIDA: la visita ya está dentro -->
+      <section class="panel" id="panelSalida" hidden>
+        <h2>Registrar salida</h2>
+        <div id="infoSalida"></div>
+        <div class="fila-botones">
+          <button class="btn secundario" type="button" id="cancelarSalida">Cancelar</button>
+          <button class="btn primary" type="button" id="confirmarSalida">Registrar salida</button>
+        </div>
       </section>
 
       <form id="formManual" class="form">
@@ -90,16 +190,19 @@
           Código manual
           <input name="codigo" maxlength="6" autocapitalize="characters" autocorrect="off" spellcheck="false" />
         </label>
-        <button class="btn primary" type="submit">Validar código</button>
+        <button class="btn primary" type="submit">Buscar código</button>
       </form>
-    </div>
 
+      <h2>Bitácora reciente</h2>
+      <ul class="bitacora-lista" id="listaBitacora"></ul>
+
+    </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="config.js"></script>
-  <script src="alertas.js?v=8"></script>
+  <script src="config.js?v=13"></script>
+  <script src="alertas.js?v=13"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
 
@@ -108,19 +211,25 @@
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
       }[c]));
 
+    const fmtHora = (fecha) =>
+      new Date(fecha).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+
     const sb = window.supabase.createClient(
       CONFIG.SUPABASE_URL,
       CONFIG.SUPABASE_PUBLISHABLE_KEY
     );
 
+    const video = $('#video');
     const lienzo = $('#lienzo');
     const ctx = lienzo.getContext('2d', { willReadFrequently: true });
 
-    let pausado = false;
+    // Estados: 'escaneo', 'ocupado', 'entrada', 'salida'
+    let modo = 'escaneo';
+    let visitaActual = null;
     let ultimoCodigo = null;
     let ultimoTiempo = 0;
 
-    function mostrarResultado(titulo, tipo, detalle = '') {
+    function mostrarResultado(titulo, tipo = 'neutral', detalle = '') {
       const r = $('#resultado');
       r.className = `resultado ${tipo}`;
       r.innerHTML = `
@@ -129,51 +238,153 @@
       `;
     }
 
-    async function validar(codigo) {
-      pausado = true;
-      const limpio = codigo.trim().toUpperCase();
-      mostrarResultado('Validando...', 'neutral');
+    function traducirError(msg = '') {
+      if (msg.includes('ya tiene una entrada')) return 'Esta visita ya tiene una entrada abierta.';
+      if (msg.includes('caducado')) return 'Código caducado.';
+      if (msg.includes('Solo el vigilante')) return 'Tu cuenta no es de vigilante.';
+      if (msg.includes('No hay una entrada')) return 'No hay una entrada abierta para registrar la salida.';
+      return 'No se pudo completar. Intenta de nuevo.';
+    }
 
-      const { data, error } = await sb.rpc('validar_codigo', { p_codigo: limpio });
+    function ocultarPaneles() {
+      $('#panelEntrada').hidden = true;
+      $('#panelSalida').hidden = true;
+    }
+
+    // Regresa a escanear. El código que se acaba de usar no se vuelve a leer por un rato.
+    function terminarOperacion(codigo, pausaExtra = 0) {
+      ocultarPaneles();
+      visitaActual = null;
+      modo = 'escaneo';
+      ultimoCodigo = codigo;
+      ultimoTiempo = Date.now() + pausaExtra;
+    }
+
+    function mostrarEntrada(residente) {
+      modo = 'entrada';
+      mostrarResultado('Código válido', 'ok', `Visita: ${visitaActual.visitante}`);
+      $('#infoEntrada').innerHTML = `<p class="hint">${escapeHTML(residente)}</p>`;
+
+      const form = $('#formEntrada');
+      form.reset();
+      form.elements.nombre.value = visitaActual.visitante;
+
+      $('#panelSalida').hidden = true;
+      $('#panelEntrada').hidden = false;
+    }
+
+    function mostrarSalida(residente) {
+      modo = 'salida';
+      mostrarResultado(
+        'Visita dentro',
+        'ok',
+        `${visitaActual.visitante} entró a las ${fmtHora(visitaActual.entrada_at)}`
+      );
+      $('#infoSalida').innerHTML = `<p class="hint">${escapeHTML(residente)}</p>`;
+
+      $('#panelEntrada').hidden = true;
+      $('#panelSalida').hidden = false;
+    }
+
+    async function buscarCodigo(codigo) {
+      const limpio = codigo.trim().toUpperCase();
+      if (!limpio) return;
+
+      modo = 'ocupado';
+      mostrarResultado('Buscando...', 'neutral');
+
+      const { data, error } = await sb.rpc('consultar_codigo', { p_codigo: limpio });
 
       if (error) {
         console.error(error);
-        const sinPermiso = error.message.includes('Solo el vigilante');
-        mostrarResultado(
-          sinPermiso ? 'Tu cuenta no es de vigilante.' : 'No se pudo validar. Intenta de nuevo.',
-          'error'
-        );
-      } else if (!data.ok) {
+        mostrarResultado(traducirError(error.message), 'error');
+        modo = 'escaneo';
+        return;
+      }
+
+      if (!data.ok) {
         mostrarResultado(data.mensaje, 'error');
-      } else {
-        const casa = data.casa ? `, casa ${data.casa}` : '';
-        mostrarResultado(`Acceso permitido: ${data.visitante}`, 'ok', `Residente: ${data.residente}${casa}`);
+        modo = 'escaneo';
+        return;
       }
 
-      setTimeout(() => { pausado = false; }, 3000);
+      visitaActual = { ...data, codigo: limpio };
+      const casa = data.casa ? `, casa ${data.casa}` : '';
+      const residente = `Residente: ${data.residente ?? 'Vecino'}${casa}`;
+
+      // Si la visita ya está dentro, lo que sigue es la salida (aunque el código ya caducó)
+      if (data.entrada_abierta_id) {
+        mostrarSalida(residente);
+        return;
+      }
+
+      if (!data.vigente) {
+        mostrarResultado('Código caducado', 'error', residente);
+        modo = 'escaneo';
+        return;
+      }
+
+      mostrarEntrada(residente);
     }
 
-    async function activarCamara() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' },
-          audio: false,
-        });
-        const video = $('#video');
-        video.srcObject = stream;
-        await video.play();
-        requestAnimationFrame(escanearCuadro);
-      } catch (err) {
-        console.error(err);
-        $('#estadoCamara').textContent =
-          'No se pudo abrir la cámara. Revisa los permisos de Safari o escribe el código abajo.';
+    $('#formEntrada').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const datos = Object.fromEntries(new FormData(e.target));
+      const nombre = datos.nombre.trim();
+      const boton = e.target.querySelector('button[type="submit"]');
+
+      boton.disabled = true;
+      const { error } = await sb.rpc('registrar_entrada', {
+        p_codigo: visitaActual.codigo,
+        p_nombre: nombre,
+        p_tipo: datos.tipo,
+        p_placas: datos.placas.trim() || null,
+      });
+      boton.disabled = false;
+
+      if (error) {
+        console.error(error);
+        mostrarResultado(traducirError(error.message), 'error');
+        return;
       }
-    }
+
+      mostrarResultado(`Entrada registrada: ${nombre}`, 'ok', `Hora: ${fmtHora(new Date())}`);
+      terminarOperacion(visitaActual.codigo, 45000);
+      cargarBitacora();
+    });
+
+    $('#cancelarEntrada').addEventListener('click', () => {
+      terminarOperacion(visitaActual?.codigo);
+      mostrarResultado('Esperando código');
+    });
+
+    $('#cancelarSalida').addEventListener('click', () => {
+      terminarOperacion(visitaActual?.codigo);
+      mostrarResultado('Esperando código');
+    });
+
+    $('#confirmarSalida').addEventListener('click', async () => {
+      const boton = $('#confirmarSalida');
+      boton.disabled = true;
+
+      const { error } = await sb.rpc('registrar_salida', {
+        p_bitacora_id: visitaActual.entrada_abierta_id,
+      });
+      boton.disabled = false;
+
+      if (error) {
+        console.error(error);
+        mostrarResultado(traducirError(error.message), 'error');
+        return;
+      }
+
+      mostrarResultado(`Salida registrada: ${visitaActual.visitante}`, 'ok', `Hora: ${fmtHora(new Date())}`);
+      terminarOperacion(visitaActual.codigo, 45000);
+      cargarBitacora();
+    });
 
     function escanearCuadro() {
-      const video = $('#video');
-
-      if (!pausado && video.readyState === video.HAVE_ENOUGH_DATA) {
+      if (modo === 'escaneo' && video.readyState === video.HAVE_ENOUGH_DATA) {
         const escala = Math.min(1, 640 / video.videoWidth);
         lienzo.width = Math.round(video.videoWidth * escala);
         lienzo.height = Math.round(video.videoHeight * escala);
@@ -188,7 +399,7 @@
           if (!repetido) {
             ultimoCodigo = lectura.data;
             ultimoTiempo = ahora;
-            validar(lectura.data);
+            buscarCodigo(lectura.data);
           }
         }
       }
@@ -196,12 +407,61 @@
       requestAnimationFrame(escanearCuadro);
     }
 
+    async function activarCamara() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false,
+        });
+        video.srcObject = stream;
+        await video.play();
+        requestAnimationFrame(escanearCuadro);
+      } catch (err) {
+        console.error(err);
+        $('#estadoCamara').textContent =
+          'No se pudo abrir la cámara. Revisa los permisos de Safari o usa el código manual.';
+      }
+    }
+
     $('#formManual').addEventListener('submit', (e) => {
       e.preventDefault();
       const codigo = new FormData(e.target).get('codigo').trim();
-      if (codigo) validar(codigo);
       e.target.reset();
+      if (!codigo) return;
+
+      ocultarPaneles();
+      visitaActual = null;
+      buscarCodigo(codigo);
     });
+
+    async function cargarBitacora() {
+      const lista = $('#listaBitacora');
+
+      const { data, error } = await sb
+        .from('bitacora')
+        .select('nombre_completo, tipo_identificacion, placas, entrada_at, salida_at')
+        .order('entrada_at', { ascending: false })
+        .limit(20);
+
+      if (error) {
+        console.error(error);
+        lista.innerHTML = '<li class="hint">No se pudo cargar la bitácora.</li>';
+        return;
+      }
+
+      if (data.length === 0) {
+        lista.innerHTML = '<li class="hint">Todavía no hay registros.</li>';
+        return;
+      }
+
+      lista.innerHTML = data.map((b) => `
+        <li>
+          <strong>${escapeHTML(b.nombre_completo)}</strong>
+          <p class="hint">${escapeHTML(b.tipo_identificacion)}${b.placas ? ', placas ' + escapeHTML(b.placas) : ''}</p>
+          <p class="hint">Entrada ${fmtHora(b.entrada_at)}${b.salida_at ? ', salida ' + fmtHora(b.salida_at) : ', sigue dentro'}</p>
+        </li>
+      `).join('');
+    }
 
     async function iniciar() {
       const { data } = await sb.auth.getSession();
@@ -215,23 +475,26 @@
         .from('perfiles')
         .select('rol')
         .eq('id', data.session.user.id)
-        .single();
+        .maybeSingle();
 
       if (!perfil || !['vigilante', 'admin'].includes(perfil.rol)) {
         $('#sinSesion p').textContent = 'Esta página es solo para el vigilante de la caseta.';
-        $('#sinSesion a').hidden = true;
+        $('#enlaceLogin').hidden = true;
         $('#sinSesion').hidden = false;
         return;
       }
 
       $('#contenido').hidden = false;
-            iniciarAlertas(sb, {
+      cargarBitacora();
+      activarCamara();
+
+      iniciarAlertas(sb, {
         alRecibir: async (alerta) => {
           const { data: autor } = await sb
             .from('perfiles')
             .select('nombre, casa')
             .eq('id', alerta.autor_id)
-            .single();
+            .maybeSingle();
 
           if (autor) {
             mostrarBannerAlerta(
@@ -240,7 +503,6 @@
           }
         },
       });
-      activarCamara();
     }
 
     iniciar();
