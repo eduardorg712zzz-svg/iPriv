@@ -7,6 +7,19 @@
   <meta name="theme-color" content="#172225" />
   <link rel="stylesheet" href="styles.css?v=13" />
   <style>
+    body {
+      padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+    .btn-salir {
+      font: inherit;
+      font-weight: 700;
+      color: #fff;
+      background: none;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
     .caseta {
       max-width: 480px;
       margin: 0 auto;
@@ -97,26 +110,72 @@
       color: var(--ink);
       border: 1px solid var(--field-border);
     }
-    .enlace-boton {
-      display: block;
-      text-align: center;
-      text-decoration: none;
-    }
-    .bitacora-lista {
+    .lista-simple {
       list-style: none;
       padding: 0;
       margin: 0;
       display: grid;
       gap: 8px;
     }
-    .bitacora-lista li {
+    .lista-simple li {
       background: var(--surface);
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 0.95rem;
     }
-    .bitacora-lista .hint {
+    .lista-simple .hint {
       margin: 2px 0 0;
+    }
+    .fila-visita {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-salida {
+      font: inherit;
+      font-weight: 700;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-salida:disabled {
+      opacity: 0.6;
+    }
+    .tabbar-caseta {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .tab-caseta {
+      min-height: 60px;
+      background: none;
+      border: 0;
+      font: inherit;
+      font-size: 1rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-caseta[aria-current="page"] {
+      color: var(--accent);
+      font-weight: 700;
+      box-shadow: inset 0 3px 0 var(--accent);
+    }
+    .encuesta-total {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
     }
   </style>
 </head>
@@ -124,16 +183,12 @@
 
   <header class="topbar">
     <h1>Caseta</h1>
+    <button class="btn-salir" id="btnSalir" type="button">Salir</button>
   </header>
 
-  <main class="caseta">
+  <main id="contenido" hidden>
 
-    <div id="sinSesion" hidden>
-      <p>Primero inicia sesión en la app de la privada.</p>
-      <a class="btn primary enlace-boton" id="enlaceLogin" href="index.html">Ir a iniciar sesión</a>
-    </div>
-
-    <div id="contenido" hidden>
+    <div class="caseta" id="vistaCaseta">
 
       <div class="visor">
         <video id="video" playsinline muted></video>
@@ -146,7 +201,6 @@
         <strong>Esperando código</strong>
       </section>
 
-      <!-- ENTRADA: datos de la visita -->
       <section class="panel" id="panelEntrada" hidden>
         <h2>Registrar entrada</h2>
         <div id="infoEntrada"></div>
@@ -175,16 +229,6 @@
         </form>
       </section>
 
-      <!-- SALIDA: la visita ya está dentro -->
-      <section class="panel" id="panelSalida" hidden>
-        <h2>Registrar salida</h2>
-        <div id="infoSalida"></div>
-        <div class="fila-botones">
-          <button class="btn secundario" type="button" id="cancelarSalida">Cancelar</button>
-          <button class="btn primary" type="button" id="confirmarSalida">Registrar salida</button>
-        </div>
-      </section>
-
       <form id="formManual" class="form">
         <label>
           Código manual
@@ -193,11 +237,23 @@
         <button class="btn primary" type="submit">Buscar código</button>
       </form>
 
-      <h2>Bitácora reciente</h2>
-      <ul class="bitacora-lista" id="listaBitacora"></ul>
+      <h2>Visitas dentro</h2>
+      <ul class="lista-simple" id="listaDentro"></ul>
 
+      <h2>Bitácora reciente</h2>
+      <ul class="lista-simple" id="listaBitacora"></ul>
+    </div>
+
+    <div class="caseta" id="vistaAvisos" hidden>
+      <h2>Avisos de la privada</h2>
+      <div id="feedAvisos"></div>
     </div>
   </main>
+
+  <nav class="tabbar-caseta" id="tabs" hidden>
+    <button class="tab-caseta" type="button" data-vista="vistaCaseta" aria-current="page">Caseta</button>
+    <button class="tab-caseta" type="button" data-vista="vistaAvisos">Avisos</button>
+  </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -214,6 +270,11 @@
     const fmtHora = (fecha) =>
       new Date(fecha).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
 
+    const fmtFecha = (fecha) =>
+      new Date(fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+
+    const LABELS = { comunicado: 'Comunicado', alerta: 'Alerta SOS' };
+
     const sb = window.supabase.createClient(
       CONFIG.SUPABASE_URL,
       CONFIG.SUPABASE_PUBLISHABLE_KEY
@@ -223,7 +284,6 @@
     const lienzo = $('#lienzo');
     const ctx = lienzo.getContext('2d', { willReadFrequently: true });
 
-    // Estados: 'escaneo', 'ocupado', 'entrada', 'salida'
     let modo = 'escaneo';
     let visitaActual = null;
     let ultimoCodigo = null;
@@ -239,51 +299,20 @@
     }
 
     function traducirError(msg = '') {
-      if (msg.includes('ya tiene una entrada')) return 'Esta visita ya tiene una entrada abierta.';
+      if (msg.includes('ya utilizado')) return 'Este código ya fue utilizado.';
       if (msg.includes('caducado')) return 'Código caducado.';
+      if (msg.includes('al menos 3')) return 'El nombre debe tener al menos 3 letras.';
       if (msg.includes('Solo el vigilante')) return 'Tu cuenta no es de vigilante.';
-      if (msg.includes('No hay una entrada')) return 'No hay una entrada abierta para registrar la salida.';
+      if (msg.includes('No hay una entrada')) return 'Esta visita ya salió.';
       return 'No se pudo completar. Intenta de nuevo.';
     }
 
-    function ocultarPaneles() {
+    function terminarOperacion(codigo, pausa = 0) {
       $('#panelEntrada').hidden = true;
-      $('#panelSalida').hidden = true;
-    }
-
-    // Regresa a escanear. El código que se acaba de usar no se vuelve a leer por un rato.
-    function terminarOperacion(codigo, pausaExtra = 0) {
-      ocultarPaneles();
       visitaActual = null;
       modo = 'escaneo';
       ultimoCodigo = codigo;
-      ultimoTiempo = Date.now() + pausaExtra;
-    }
-
-    function mostrarEntrada(residente) {
-      modo = 'entrada';
-      mostrarResultado('Código válido', 'ok', `Visita: ${visitaActual.visitante}`);
-      $('#infoEntrada').innerHTML = `<p class="hint">${escapeHTML(residente)}</p>`;
-
-      const form = $('#formEntrada');
-      form.reset();
-      form.elements.nombre.value = visitaActual.visitante;
-
-      $('#panelSalida').hidden = true;
-      $('#panelEntrada').hidden = false;
-    }
-
-    function mostrarSalida(residente) {
-      modo = 'salida';
-      mostrarResultado(
-        'Visita dentro',
-        'ok',
-        `${visitaActual.visitante} entró a las ${fmtHora(visitaActual.entrada_at)}`
-      );
-      $('#infoSalida').innerHTML = `<p class="hint">${escapeHTML(residente)}</p>`;
-
-      $('#panelEntrada').hidden = true;
-      $('#panelSalida').hidden = false;
+      ultimoTiempo = Date.now() + pausa;
     }
 
     async function buscarCodigo(codigo) {
@@ -291,7 +320,8 @@
       if (!limpio) return;
 
       modo = 'ocupado';
-      mostrarResultado('Buscando...', 'neutral');
+      $('#panelEntrada').hidden = true;
+      mostrarResultado('Buscando...');
 
       const { data, error } = await sb.rpc('consultar_codigo', { p_codigo: limpio });
 
@@ -308,23 +338,30 @@
         return;
       }
 
-      visitaActual = { ...data, codigo: limpio };
       const casa = data.casa ? `, casa ${data.casa}` : '';
       const residente = `Residente: ${data.residente ?? 'Vecino'}${casa}`;
 
-      // Si la visita ya está dentro, lo que sigue es la salida (aunque el código ya caducó)
-      if (data.entrada_abierta_id) {
-        mostrarSalida(residente);
+      if (data.usado) {
+        mostrarResultado('Código ya utilizado', 'error', 'Para registrar la salida usa la lista de visitas dentro.');
+        terminarOperacion(limpio, 15000);
         return;
       }
 
       if (!data.vigente) {
         mostrarResultado('Código caducado', 'error', residente);
-        modo = 'escaneo';
+        terminarOperacion(limpio, 15000);
         return;
       }
 
-      mostrarEntrada(residente);
+      visitaActual = { ...data, codigo: limpio };
+      modo = 'entrada';
+      mostrarResultado('Código válido', 'ok', `Visita: ${data.visitante}`);
+      $('#infoEntrada').innerHTML = `<p class="hint">${escapeHTML(residente)}</p>`;
+
+      const form = $('#formEntrada');
+      form.reset();
+      form.elements.nombre.value = data.visitante;
+      $('#panelEntrada').hidden = false;
     }
 
     $('#formEntrada').addEventListener('submit', async (e) => {
@@ -332,6 +369,10 @@
       const datos = Object.fromEntries(new FormData(e.target));
       const nombre = datos.nombre.trim();
       const boton = e.target.querySelector('button[type="submit"]');
+
+      if (nombre.length < 3) {
+        return mostrarResultado('El nombre debe tener al menos 3 letras.', 'error');
+      }
 
       boton.disabled = true;
       const { error } = await sb.rpc('registrar_entrada', {
@@ -349,7 +390,8 @@
       }
 
       mostrarResultado(`Entrada registrada: ${nombre}`, 'ok', `Hora: ${fmtHora(new Date())}`);
-      terminarOperacion(visitaActual.codigo, 45000);
+      terminarOperacion(visitaActual.codigo, 15000);
+      cargarDentro();
       cargarBitacora();
     });
 
@@ -358,33 +400,99 @@
       mostrarResultado('Esperando código');
     });
 
-    $('#cancelarSalida').addEventListener('click', () => {
-      terminarOperacion(visitaActual?.codigo);
-      mostrarResultado('Esperando código');
+    $('#formManual').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const codigo = new FormData(e.target).get('codigo').trim();
+      e.target.reset();
+      if (codigo) buscarCodigo(codigo);
     });
 
-    $('#confirmarSalida').addEventListener('click', async () => {
-      const boton = $('#confirmarSalida');
-      boton.disabled = true;
 
-      const { error } = await sb.rpc('registrar_salida', {
-        p_bitacora_id: visitaActual.entrada_abierta_id,
-      });
-      boton.disabled = false;
+    async function cargarDentro() {
+      const lista = $('#listaDentro');
+
+      const { data, error } = await sb
+        .from('bitacora')
+        .select('id, nombre_completo, placas, entrada_at')
+        .is('salida_at', null)
+        .order('entrada_at', { ascending: false });
 
       if (error) {
         console.error(error);
-        mostrarResultado(traducirError(error.message), 'error');
+        lista.innerHTML = '<li class="hint">No se pudieron cargar las visitas.</li>';
         return;
       }
 
-      mostrarResultado(`Salida registrada: ${visitaActual.visitante}`, 'ok', `Hora: ${fmtHora(new Date())}`);
-      terminarOperacion(visitaActual.codigo, 45000);
+      if (data.length === 0) {
+        lista.innerHTML = '<li class="hint">No hay visitas dentro.</li>';
+        return;
+      }
+
+      lista.innerHTML = data.map((v) => `
+        <li class="fila-visita">
+          <div>
+            <strong>${escapeHTML(v.nombre_completo)}</strong>
+            <p class="hint">${v.placas ? 'Placas ' + escapeHTML(v.placas) + ', ' : ''}entró a las ${fmtHora(v.entrada_at)}</p>
+          </div>
+          <button class="btn-salida" type="button" data-salida="${v.id}">Registrar salida</button>
+        </li>
+      `).join('');
+    }
+
+    $('#listaDentro').addEventListener('click', async (e) => {
+      const boton = e.target.closest('[data-salida]');
+      if (!boton) return;
+
+      boton.disabled = true;
+      const { error } = await sb.rpc('registrar_salida', {
+        p_bitacora_id: boton.dataset.salida,
+      });
+
+      if (error) {
+        console.error(error);
+        boton.disabled = false;
+        return mostrarResultado(traducirError(error.message), 'error');
+      }
+
+      mostrarResultado('Salida registrada', 'ok', `Hora: ${fmtHora(new Date())}`);
+      cargarDentro();
       cargarBitacora();
     });
 
+    async function cargarBitacora() {
+      const lista = $('#listaBitacora');
+
+      const { data, error } = await sb
+        .from('bitacora')
+        .select('nombre_completo, tipo_identificacion, placas, entrada_at, salida_at')
+        .order('entrada_at', { ascending: false })
+        .limit(20);
+
+      if (error) {
+        console.error(error);
+        lista.innerHTML = '<li class="hint">No se pudo cargar la bitácora.</li>';
+        return;
+      }
+
+      if (data.length === 0) {
+        lista.innerHTML = '<li class="hint">Todavía no hay registros.</li>';
+        return;
+      }
+
+      lista.innerHTML = data.map((b) => `
+        <li>
+          <strong>${escapeHTML(b.nombre_completo)}</strong>
+          <p class="hint">${escapeHTML(b.tipo_identificacion)}${b.placas ? ', placas ' + escapeHTML(b.placas) : ''}</p>
+          <p class="hint">Entrada ${fmtHora(b.entrada_at)}${b.salida_at ? ', salida ' + fmtHora(b.salida_at) : ', sigue dentro'}</p>
+        </li>
+      `).join('');
+    }
+
+
     function escanearCuadro() {
-      if (modo === 'escaneo' && video.readyState === video.HAVE_ENOUGH_DATA) {
+      const vistaActiva = !$('#vistaCaseta').hidden;
+
+      if (vistaActiva && modo === 'escaneo' && video.readyState === video.HAVE_ENOUGH_DATA) {
         const escala = Math.min(1, 640 / video.videoWidth);
         lienzo.width = Math.round(video.videoWidth * escala);
         lienzo.height = Math.round(video.videoHeight * escala);
@@ -423,51 +531,129 @@
       }
     }
 
-    $('#formManual').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const codigo = new FormData(e.target).get('codigo').trim();
-      e.target.reset();
-      if (!codigo) return;
 
-      ocultarPaneles();
-      visitaActual = null;
-      buscarCodigo(codigo);
+    const autorTexto = (a) =>
+      a?.nombre ? `${a.nombre}${a.casa ? ', casa ' + a.casa : ''}` : 'Vecino';
+
+    function tarjetaAviso(p) {
+      return `
+        <article class="card tipo-${escapeHTML(p.tipo)}">
+          <header class="card-head">
+            <span class="tag">${LABELS[p.tipo] ?? escapeHTML(p.tipo)}</span>
+            <time datetime="${escapeHTML(p.created_at)}">${fmtFecha(p.created_at)}, ${fmtHora(p.created_at)}</time>
+          </header>
+          <h3>${escapeHTML(p.titulo)}</h3>
+          ${p.descripcion ? `<p>${escapeHTML(p.descripcion)}</p>` : ''}
+          <footer class="card-foot"><span>${escapeHTML(autorTexto(p.autor))}</span></footer>
+        </article>
+      `;
+    }
+
+    function tarjetaEncuesta(e) {
+      const r = e.resumen ?? { opciones: [], total: 0 };
+      const opciones = r.opciones.map((o) => {
+        const pct = r.total ? Math.round((o.votos / r.total) * 100) : 0;
+        return `
+          <div class="opcion">
+            <span class="opcion-barra" style="width:${pct}%"></span>
+            <span class="opcion-texto">${escapeHTML(o.texto)}</span>
+            <span class="opcion-votos">${o.votos}</span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <article class="card tipo-encuesta">
+          <header class="card-head">
+            <span class="tag">Encuesta</span>
+            <time datetime="${escapeHTML(e.created_at)}">${fmtFecha(e.created_at)}, ${fmtHora(e.created_at)}</time>
+          </header>
+          <h3>${escapeHTML(e.titulo)}</h3>
+          <div class="opciones">${opciones}</div>
+          <p class="encuesta-total">${r.total} ${r.total === 1 ? 'voto' : 'votos'}</p>
+          <footer class="card-foot"><span>${escapeHTML(autorTexto(e.autor))}</span></footer>
+        </article>
+      `;
+    }
+
+    async function cargarAvisos() {
+      const feed = $('#feedAvisos');
+      feed.innerHTML = '<p class="hint">Cargando avisos...</p>';
+
+      const [anuncios, encuestas] = await Promise.all([
+        sb.from('publicaciones')
+          .select('id, tipo, titulo, descripcion, created_at, perfiles(nombre, casa)')
+          .in('tipo', ['comunicado', 'alerta'])
+          .order('created_at', { ascending: false })
+          .limit(30),
+        sb.from('encuestas')
+          .select('id, autor_id, titulo, created_at')
+          .order('created_at', { ascending: false })
+          .limit(20),
+      ]);
+
+      if (anuncios.error || encuestas.error) {
+        console.error(anuncios.error || encuestas.error);
+        feed.innerHTML = '<p class="hint">No se pudieron cargar los avisos.</p>';
+        return;
+      }
+
+      const ids = [...new Set(encuestas.data.map((en) => en.autor_id))];
+      let autorPorId = {};
+      if (ids.length > 0) {
+        const { data: autores } = await sb.from('perfiles').select('id, nombre, casa').in('id', ids);
+        autorPorId = Object.fromEntries((autores ?? []).map((a) => [a.id, a]));
+      }
+
+      const encuestasListas = await Promise.all(
+        encuestas.data.map(async (en) => {
+          const { data: resumen } = await sb.rpc('resumen_encuesta', { p_encuesta_id: en.id });
+          return { ...en, tipo: 'encuesta', resumen, autor: autorPorId[en.autor_id] ?? null };
+        })
+      );
+
+      const items = [
+        ...anuncios.data.map((a) => ({ ...a, autor: a.perfiles })),
+        ...encuestasListas,
+      ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      if (items.length === 0) {
+        feed.innerHTML = '<p class="hint">Todavía no hay avisos.</p>';
+        return;
+      }
+
+      feed.innerHTML = items
+        .map((i) => (i.tipo === 'encuesta' ? tarjetaEncuesta(i) : tarjetaAviso(i)))
+        .join('');
+    }
+
+
+    function mostrarVista(id) {
+      ['vistaCaseta', 'vistaAvisos'].forEach((v) => {
+        $('#' + v).hidden = v !== id;
+      });
+      document.querySelectorAll('.tab-caseta').forEach((t) => {
+        if (t.dataset.vista === id) t.setAttribute('aria-current', 'page');
+        else t.removeAttribute('aria-current');
+      });
+      if (id === 'vistaAvisos') cargarAvisos();
+      window.scrollTo(0, 0);
+    }
+
+    document.querySelectorAll('.tab-caseta').forEach((tab) => {
+      tab.addEventListener('click', () => mostrarVista(tab.dataset.vista));
     });
 
-    async function cargarBitacora() {
-      const lista = $('#listaBitacora');
+    $('#btnSalir').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      window.location.replace('index.html');
+    });
 
-      const { data, error } = await sb
-        .from('bitacora')
-        .select('nombre_completo, tipo_identificacion, placas, entrada_at, salida_at')
-        .order('entrada_at', { ascending: false })
-        .limit(20);
-
-      if (error) {
-        console.error(error);
-        lista.innerHTML = '<li class="hint">No se pudo cargar la bitácora.</li>';
-        return;
-      }
-
-      if (data.length === 0) {
-        lista.innerHTML = '<li class="hint">Todavía no hay registros.</li>';
-        return;
-      }
-
-      lista.innerHTML = data.map((b) => `
-        <li>
-          <strong>${escapeHTML(b.nombre_completo)}</strong>
-          <p class="hint">${escapeHTML(b.tipo_identificacion)}${b.placas ? ', placas ' + escapeHTML(b.placas) : ''}</p>
-          <p class="hint">Entrada ${fmtHora(b.entrada_at)}${b.salida_at ? ', salida ' + fmtHora(b.salida_at) : ', sigue dentro'}</p>
-        </li>
-      `).join('');
-    }
 
     async function iniciar() {
       const { data } = await sb.auth.getSession();
-
       if (!data.session) {
-        $('#sinSesion').hidden = false;
+        window.location.replace('index.html');
         return;
       }
 
@@ -478,13 +664,13 @@
         .maybeSingle();
 
       if (!perfil || !['vigilante', 'admin'].includes(perfil.rol)) {
-        $('#sinSesion p').textContent = 'Esta página es solo para el vigilante de la caseta.';
-        $('#enlaceLogin').hidden = true;
-        $('#sinSesion').hidden = false;
+        window.location.replace('index.html');
         return;
       }
 
       $('#contenido').hidden = false;
+      $('#tabs').hidden = false;
+      cargarDentro();
       cargarBitacora();
       activarCamara();
 
@@ -501,6 +687,7 @@
               `SOS de ${autor.nombre}${autor.casa ? ', casa ' + autor.casa : ''}. Toca para cerrar.`
             );
           }
+          if (!$('#vistaAvisos').hidden) cargarAvisos();
         },
       });
     }
