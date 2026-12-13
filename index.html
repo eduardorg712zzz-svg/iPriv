@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
   <link rel="stylesheet" href="auth.css?v=11" />
 </head>
 <body>
@@ -133,6 +133,25 @@
       <div id="listaSolicitudes" class="lista-solicitudes"></div>
     </section>
 
+    <section class="view" id="view-reservar" aria-labelledby="titulo-reservar">
+      <h2 id="titulo-reservar">Reservar amenidades</h2>
+      <p class="hint">Se aparta el día completo. Puedes apartar con hasta 60 días de anticipación y tener una reservación activa a la vez.</p>
+      <div class="chips" id="selectorAmenidad"></div>
+      <div class="cal-encabezado">
+        <button class="btn-link" type="button" id="mesAnterior">Anterior</button>
+        <strong id="tituloMes"></strong>
+        <button class="btn-link" type="button" id="mesSiguiente">Siguiente</button>
+      </div>
+      <div class="calendario" id="calendario"></div>
+      <div class="leyenda hint">
+        <span><span class="punto libre"></span>Libre</span>
+        <span><span class="punto ocupado"></span>Apartado</span>
+        <span><span class="punto mia"></span>Tuyo</span>
+      </div>
+      <h3>Mis reservaciones</h3>
+      <div id="misReservas"></div>
+    </section>
+
     <section class="view" id="view-codigos" aria-labelledby="titulo-codigos">
       <h2 id="titulo-codigos">Códigos de acceso</h2>
       <p class="hint">Genera un código para tu visita. Caduca en 2 horas.</p>
@@ -159,6 +178,7 @@
     <button class="tab" type="button" data-target="view-inicio" aria-current="page">Inicio</button>
     <button class="tab" type="button" data-target="view-publicar">Publicar</button>
     <button class="tab" type="button" data-target="view-solicitudes">Solicitudes</button>
+    <button class="tab" type="button" data-target="view-reservar">Reservar</button>
     <button class="tab" type="button" data-target="view-codigos">Códigos</button>
     <button class="tab" type="button" data-target="view-perfil">Mi cuenta</button>
   </nav>
@@ -182,7 +202,7 @@
   <script src="auth.js?v=11"></script>
   <script src="alertas.js?v=11"></script>
   <script src="push.js?v=11"></script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
