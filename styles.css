@@ -381,3 +381,81 @@ textarea {
   font-weight: 700;
   cursor: pointer;
 }
+
+.tabbar { grid-template-columns: repeat(5, 1fr); }
+.tab { font-size: 0.75rem; }
+
+.tipo-encuesta  { --card-color: #6B4F9E; }
+.tipo-solicitud { --card-color: #B7791F; }
+.card.resuelta  { opacity: 0.6; }
+
+.opciones {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.opcion {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  overflow: hidden;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.opcion:disabled {
+  cursor: default;
+}
+
+.opcion-barra {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: #E3DDF0;
+}
+
+.opcion-texto,
+.opcion-votos {
+  position: relative;
+  z-index: 1;
+}
+
+.opcion-votos {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.opcion.mi-voto {
+  border: 2px solid var(--accent);
+}
+
+.card .encuesta-total {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.acciones {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.btn-link.peligro {
+  color: var(--sos);
+}
+
+.lista-solicitudes {
+  margin-top: 16px;
+}
