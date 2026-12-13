@@ -155,3 +155,21 @@ $a('#formRecuperar').addEventListener('submit', async (e) => {
 $a('#btnSalir').addEventListener('click', async () => {
   await supabaseClient.auth.signOut();
 });
+
+
+supabaseClient.auth.onAuthStateChange((evento, sesion) => {
+  if (!sesion || vieneDeEnlaceDeCuenta) return;
+
+  // Se espera un momento para no consultar dentro del mismo evento de sesión
+  setTimeout(async () => {
+    const { data } = await supabaseClient
+      .from('perfiles')
+      .select('rol')
+      .eq('id', sesion.user.id)
+      .maybeSingle();
+
+    if (data?.rol === 'vigilante') {
+      window.location.replace('vigilante.html');
+    }
+  }, 0);
+});
