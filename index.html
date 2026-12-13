@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>iPriv</title>
+  <title>Mi Privada</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -16,25 +16,25 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=6" />
-  <link rel="stylesheet" href="auth.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="auth.css?v=11" />
 </head>
 <body>
 
   <div id="pantalla-auth" hidden>
     <div class="auth-wrap">
-      <h1 class="auth-titulo">iPriv</h1>
+      <h1 class="auth-titulo">Mi Privada</h1>
 
       <section class="auth-vista" id="auth-entrar" hidden>
         <h2>Iniciar sesión</h2>
         <form id="formEntrar" class="form">
           <label>
             Correo electrónico
-            <input name="email" type="email" autocomplete="email" required />
+            <input name="email" type="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" required />
           </label>
           <label>
             Contraseña
-            <input name="password" type="password" autocomplete="current-password" required />
+            <input name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" required />
           </label>
           <button class="btn primary" type="submit">Entrar</button>
           <p class="mensaje" id="msg-entrar" role="alert"></p>
@@ -92,36 +92,45 @@
         <label>
           Tipo
           <select name="tipo">
-            <option value="clasificado">Clasificado</option>
-            <option value="reporte">Reporte</option>
             <option value="comunicado">Comunicado</option>
+            <option value="encuesta">Encuesta</option>
           </select>
         </label>
         <label>
           Título
           <input name="titulo" required maxlength="80" />
         </label>
-        <label>
-          Descripción
-          <textarea name="descripcion" rows="4" maxlength="600"></textarea>
-        </label>
-        <label>
-          Precio (opcional)
-          <input name="precio" inputmode="decimal" />
-        </label>
-        <label>
-          Teléfono de contacto (opcional)
-          <input name="telefono" type="tel" />
-        </label>
-        <label>
-          Estatus
-          <select name="estatus">
-            <option value="activo">Activo</option>
-            <option value="resuelto">Resuelto</option>
-          </select>
-        </label>
+        <div id="bloqueDescripcion">
+          <label>
+            Descripción
+            <textarea name="descripcion" rows="4" maxlength="600"></textarea>
+          </label>
+        </div>
+        <div id="bloqueOpciones" hidden>
+          <label>
+            Opciones (una por línea, mínimo 2)
+            <textarea name="opciones" rows="4" maxlength="800"></textarea>
+          </label>
+        </div>
         <button type="submit" class="btn primary">Publicar</button>
       </form>
+    </section>
+
+    <section class="view" id="view-solicitudes" aria-labelledby="titulo-solicitudes">
+      <h2 id="titulo-solicitudes">Solicitudes</h2>
+      <p class="hint">Reportes para la administración, como luminarias, baches o árboles caídos.</p>
+      <form id="formSolicitud" class="form">
+        <label>
+          Título
+          <input name="titulo" required maxlength="80" />
+        </label>
+        <label>
+          Descripción
+          <textarea name="descripcion" rows="3" maxlength="600"></textarea>
+        </label>
+        <button type="submit" class="btn primary">Enviar solicitud</button>
+      </form>
+      <div id="listaSolicitudes" class="lista-solicitudes"></div>
     </section>
 
     <section class="view" id="view-codigos" aria-labelledby="titulo-codigos">
@@ -149,6 +158,7 @@
   <nav class="tabbar" aria-label="Navegación principal" hidden>
     <button class="tab" type="button" data-target="view-inicio" aria-current="page">Inicio</button>
     <button class="tab" type="button" data-target="view-publicar">Publicar</button>
+    <button class="tab" type="button" data-target="view-solicitudes">Solicitudes</button>
     <button class="tab" type="button" data-target="view-codigos">Códigos</button>
     <button class="tab" type="button" data-target="view-perfil">Mi cuenta</button>
   </nav>
@@ -163,17 +173,17 @@
       <button class="btn primary" id="cerrarQR" type="button" onclick="document.getElementById('modalQR').hidden = true">Cerrar</button>
     </div>
   </div>
-  
-    <div class="aviso" id="aviso" role="status" hidden></div>
+
+  <div class="aviso" id="aviso" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="config.js?v=6"></script>
-  <script src="auth.js?v=10"></script>
-  <script src="alertas.js?v=8"></script>
-  <script src="push.js?v=9"></script>
-  <script src="app.js?v=7"></script>
-    <script>
+  <script src="config.js?v=11"></script>
+  <script src="auth.js?v=11"></script>
+  <script src="alertas.js?v=11"></script>
+  <script src="push.js?v=11"></script>
+  <script src="app.js?v=11"></script>
+  <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
     }
