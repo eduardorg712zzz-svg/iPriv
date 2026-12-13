@@ -459,3 +459,119 @@ textarea {
 .lista-solicitudes {
   margin-top: 16px;
 }
+
+.tabbar { grid-template-columns: repeat(6, 1fr); }
+.tab { font-size: 0.68rem; }
+
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.chip {
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--field-border);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chip.activa {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.cal-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.calendario {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.cal-cab {
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cal-dia {
+  aspect-ratio: 1;
+  font: inherit;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.cal-dia.libre:active {
+  transform: scale(0.96);
+}
+
+.cal-dia.ocupado {
+  background: #E6E9E8;
+  color: var(--muted);
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.cal-dia.mia {
+  background: #E3F0EA;
+  border: 2px solid var(--accent);
+}
+
+.cal-dia.pasado,
+.cal-dia.no-disponible {
+  background: transparent;
+  color: #AEB9B5;
+  border-color: transparent;
+  cursor: default;
+}
+
+.cal-dia:disabled {
+  cursor: default;
+}
+
+.leyenda {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+
+.punto {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 4px;
+}
+
+.punto.libre { background: #fff; border: 1px solid var(--field-border); }
+.punto.ocupado { background: #E6E9E8; }
+.punto.mia { background: #E3F0EA; border: 2px solid var(--accent); }
+
+.reserva-mia {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
