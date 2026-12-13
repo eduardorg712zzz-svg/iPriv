@@ -190,6 +190,8 @@
 
     <div class="caseta" id="vistaCaseta">
 
+      <button class="btn secundario" id="btnAlertas" type="button">Activar alertas en este celular</button>
+
       <div class="visor">
         <video id="video" playsinline muted></video>
         <div class="marco"></div>
@@ -255,10 +257,13 @@
     <button class="tab-caseta" type="button" data-vista="vistaAvisos">Avisos</button>
   </nav>
 
+  <div class="aviso" id="aviso" role="status" hidden></div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="config.js?v=13"></script>
-  <script src="alertas.js?v=13"></script>
+  <script src="config.js?v=14"></script>
+  <script src="alertas.js?v=14"></script>
+  <script src="push.js?v=14"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
 
@@ -288,6 +293,16 @@
     let visitaActual = null;
     let ultimoCodigo = null;
     let ultimoTiempo = 0;
+
+    let avisoTimer = null;
+
+    function mostrarAviso(texto) {
+      const aviso = $('#aviso');
+      aviso.textContent = texto;
+      aviso.hidden = false;
+      clearTimeout(avisoTimer);
+      avisoTimer = setTimeout(() => { aviso.hidden = true; }, 4000);
+    }
 
     function mostrarResultado(titulo, tipo = 'neutral', detalle = '') {
       const r = $('#resultado');
@@ -413,7 +428,7 @@
 
       const { data, error } = await sb
         .from('bitacora')
-        .select('id, nombre_completo, placas, entrada_at')
+        .select('id, nombre_completo, placas, entrada_at, casa_visitada, residente_nombre')
         .is('salida_at', null)
         .order('entrada_at', { ascending: false });
 
@@ -432,6 +447,7 @@
         <li class="fila-visita">
           <div>
             <strong>${escapeHTML(v.nombre_completo)}</strong>
+            <p class="hint">Visita a casa ${escapeHTML(v.casa_visitada ?? '-')}, ${escapeHTML(v.residente_nombre ?? '')}</p>
             <p class="hint">${v.placas ? 'Placas ' + escapeHTML(v.placas) + ', ' : ''}entró a las ${fmtHora(v.entrada_at)}</p>
           </div>
           <button class="btn-salida" type="button" data-salida="${v.id}">Registrar salida</button>
@@ -464,7 +480,7 @@
 
       const { data, error } = await sb
         .from('bitacora')
-        .select('nombre_completo, tipo_identificacion, placas, entrada_at, salida_at')
+        .select('nombre_completo, tipo_identificacion, placas, entrada_at, salida_at, casa_visitada, residente_nombre')
         .order('entrada_at', { ascending: false })
         .limit(20);
 
@@ -483,6 +499,7 @@
         <li>
           <strong>${escapeHTML(b.nombre_completo)}</strong>
           <p class="hint">${escapeHTML(b.tipo_identificacion)}${b.placas ? ', placas ' + escapeHTML(b.placas) : ''}</p>
+          <p class="hint">Casa ${escapeHTML(b.casa_visitada ?? '-')}, ${escapeHTML(b.residente_nombre ?? '')}</p>
           <p class="hint">Entrada ${fmtHora(b.entrada_at)}${b.salida_at ? ', salida ' + fmtHora(b.salida_at) : ', sigue dentro'}</p>
         </li>
       `).join('');
@@ -530,6 +547,15 @@
           'No se pudo abrir la cámara. Revisa los permisos de Safari o usa el código manual.';
       }
     }
+
+
+    $('#btnAlertas').addEventListener('click', async () => {
+      const { data } = await sb.auth.getSession();
+      if (!data.session) return;
+
+      const resultado = await activarNotificaciones(sb, data.session.user.id);
+      mostrarAviso(resultado.ok ? 'Alertas activadas en este celular.' : resultado.motivo);
+    });
 
 
     const autorTexto = (a) =>
@@ -690,6 +716,11 @@
           if (!$('#vistaAvisos').hidden) cargarAvisos();
         },
       });
+    }
+
+    // El service worker hace falta para recibir notificaciones push
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
     }
 
     iniciar();
