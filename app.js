@@ -412,7 +412,7 @@ async function cargarCodigos() {
 
   const { data, error } = await supabaseClient
     .from('codigos_acceso')
-    .select('id, codigo, visitante, expira_at')
+    .select('id, codigo, visitante, expira_at, usado_at')
     .order('created_at', { ascending: false })
     .limit(20);
 
@@ -424,7 +424,13 @@ async function cargarCodigos() {
 
   const ahora = Date.now();
   lista.innerHTML = data.map((c) => {
-    const vigente = new Date(c.expira_at).getTime() > ahora;
+    const usado = Boolean(c.usado_at);
+    const vigente = !usado && new Date(c.expira_at).getTime() > ahora;
+
+    let estado = 'Caducado';
+    if (usado) estado = 'Ya utilizado';
+    else if (vigente) estado = `Vigente hasta las ${fmtHora(c.expira_at)}`;
+
     return `
       <li class="codigo ${vigente ? '' : 'caducado'}">
         <div>
@@ -437,9 +443,7 @@ async function cargarCodigos() {
               data-expira="${escapeHTML(c.expira_at)}">Ver QR</button>
           ` : ''}
         </div>
-        <span class="codigo-estado">
-          ${vigente ? `Vigente hasta las ${fmtHora(c.expira_at)}` : 'Caducado'}
-        </span>
+        <span class="codigo-estado">${estado}</span>
       </li>
     `;
   }).join('');
@@ -471,7 +475,7 @@ $('#formCodigo').addEventListener('submit', async (e) => {
   }
 
   e.target.reset();
-  const expira = new Date(Date.now() + 2 * 3600 * 1000).toISOString();
+  const expira = new Date(Date.now() + 6 * 3600 * 1000).toISOString();
   mostrarQR(codigo, visitante, expira);
   cargarCodigos();
 });
