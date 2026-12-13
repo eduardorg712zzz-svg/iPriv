@@ -121,46 +121,47 @@ function tarjetaEncuesta(e) {
 async function cargarFeed() {
   const feed = $('#feed');
 
-  const [anuncios, encuestas] = await Promise.all([
-    supabaseClient
-      .from('publicaciones')
-      .select('id, autor_id, tipo, titulo, descripcion, created_at, perfiles(nombre, casa)')
-      .in('tipo', ['comunicado', 'alerta'])
-      .order('created_at', { ascending: false })
-      .limit(50),
-    supabaseClient
-      .from('encuestas')
-      .select('id, autor_id, titulo, created_at, perfiles(nombre, casa)')
-      .order('created_at', { ascending: false })
-      .limit(30),
-  ]);
+  try {
+    const [anuncios, encuestas] = await Promise.all([
+      supabaseClient
+        .from('publicaciones')
+        .select('id, autor_id, tipo, titulo, descripcion, created_at, perfiles(nombre, casa)')
+        .in('tipo', ['comunicado', 'alerta'])
+        .order('created_at', { ascending: false })
+        .limit(50),
+      supabaseClient
+        .from('encuestas')
+        .select('id, autor_id, titulo, created_at, perfiles(nombre, casa)')
+        .order('created_at', { ascending: false })
+        .limit(30),
+    ]);
 
-  if (anuncios.error || encuestas.error) {
-    console.error(anuncios.error || encuestas.error);
-    feed.innerHTML = '<p class="empty">No se pudieron cargar las publicaciones. Intenta de nuevo.</p>';
-    return;
+    if (anuncios.error) throw new Error('anuncios: ' + anuncios.error.message);
+    if (encuestas.error) throw new Error('encuestas: ' + encuestas.error.message);
+
+    const encuestasConResumen = await Promise.all(
+      encuestas.data.map(async (en) => {
+        const { data, error } = await supabaseClient.rpc('resumen_encuesta', { p_encuesta_id: en.id });
+        if (error) throw new Error('resumen: ' + error.message);
+        return { ...en, tipo: 'encuesta', resumen: data };
+      })
+    );
+
+    const items = [...anuncios.data, ...encuestasConResumen]
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    if (items.length === 0) {
+      feed.innerHTML = '<p class="empty">Todavía no hay publicaciones. Usa "Publicar" para compartir algo con tus vecinos.</p>';
+      return;
+    }
+
+    feed.innerHTML = items
+      .map((item) => (item.tipo === 'encuesta' ? tarjetaEncuesta(item) : tarjetaAnuncio(item)))
+      .join('');
+  } catch (err) {
+    console.error(err);
+    feed.innerHTML = `<p class="empty">Error: ${escapeHTML(err.message)}</p>`;
   }
-
-  const encuestasConResumen = await Promise.all(
-    encuestas.data.map(async (en) => {
-      const { data } = await supabaseClient.rpc('resumen_encuesta', { p_encuesta_id: en.id });
-      return { ...en, tipo: 'encuesta', resumen: data };
-    })
-  );
-
-  const items = [
-    ...anuncios.data,
-    ...encuestasConResumen,
-  ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-  if (items.length === 0) {
-    feed.innerHTML = '<p class="empty">Todavía no hay publicaciones. Usa "Publicar" para compartir algo con tus vecinos.</p>';
-    return;
-  }
-
-  feed.innerHTML = items
-    .map((item) => (item.tipo === 'encuesta' ? tarjetaEncuesta(item) : tarjetaAnuncio(item)))
-    .join('');
 }
 
 $('#feed').addEventListener('click', async (e) => {
