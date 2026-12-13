@@ -131,7 +131,7 @@ async function cargarFeed() {
         .limit(50),
       supabaseClient
         .from('encuestas')
-        .select('id, autor_id, titulo, created_at, perfiles(nombre, casa)')
+        .select('id, autor_id, titulo, created_at')
         .order('created_at', { ascending: false })
         .limit(30),
     ]);
@@ -139,11 +139,25 @@ async function cargarFeed() {
     if (anuncios.error) throw new Error('anuncios: ' + anuncios.error.message);
     if (encuestas.error) throw new Error('encuestas: ' + encuestas.error.message);
 
+    // Nombres de quienes publicaron encuestas, en una consulta aparte
+    const idsAutores = [...new Set(encuestas.data.map((en) => en.autor_id))];
+    let autorPorId = {};
+
+    if (idsAutores.length > 0) {
+      const { data: autores, error: errorAutores } = await supabaseClient
+        .from('perfiles')
+        .select('id, nombre, casa')
+        .in('id', idsAutores);
+
+      if (errorAutores) throw new Error('autores: ' + errorAutores.message);
+      autorPorId = Object.fromEntries(autores.map((a) => [a.id, a]));
+    }
+
     const encuestasConResumen = await Promise.all(
       encuestas.data.map(async (en) => {
         const { data, error } = await supabaseClient.rpc('resumen_encuesta', { p_encuesta_id: en.id });
         if (error) throw new Error('resumen: ' + error.message);
-        return { ...en, tipo: 'encuesta', resumen: data };
+        return { ...en, tipo: 'encuesta', resumen: data, perfiles: autorPorId[en.autor_id] ?? null };
       })
     );
 
