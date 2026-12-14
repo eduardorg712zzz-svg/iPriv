@@ -1,3 +1,47 @@
+let audioCtx = null;
+
+function desbloquearAudio() {
+  if (!audioCtx) {
+    const Contexto = window.AudioContext || window.webkitAudioContext;
+    if (!Contexto) return;
+    audioCtx = new Contexto();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function sonarAlarma(duracionMs = 5000) {
+  if (navigator.vibrate) navigator.vibrate([700, 300, 700, 300, 700, 300, 700, 300, 700]);
+
+  desbloquearAudio();
+  if (!audioCtx || audioCtx.state !== 'running') return;
+
+  const inicio = audioCtx.currentTime;
+  const fin = inicio + duracionMs / 1000;
+
+  const oscilador = audioCtx.createOscillator();
+  const ganancia = audioCtx.createGain();
+  oscilador.type = 'sawtooth';
+
+  // Sirena: sube y baja entre 700 y 1200 Hz cada medio segundo
+  oscilador.frequency.setValueAtTime(700, inicio);
+  for (let t = 0; t < duracionMs / 1000; t += 0.5) {
+    const base = inicio + t;
+    oscilador.frequency.linearRampToValueAtTime(1200, base + 0.25);
+    oscilador.frequency.linearRampToValueAtTime(700, base + 0.5);
+  }
+
+  ganancia.gain.setValueAtTime(0.18, inicio);
+  ganancia.gain.setValueAtTime(0.18, fin - 0.3);
+  ganancia.gain.linearRampToValueAtTime(0.0001, fin);
+
+  oscilador.connect(ganancia).connect(audioCtx.destination);
+  oscilador.start(inicio);
+  oscilador.stop(fin + 0.05);
+}
+
+// Los navegadores exigen un toque del usuario para permitir sonido
+document.addEventListener('pointerdown', desbloquearAudio, { passive: true });
+
 function iniciarAlertas(cliente, { usuarioId = null, alRecibir = null } = {}) {
   cliente
     .channel('alertas-sos')
@@ -8,6 +52,7 @@ function iniciarAlertas(cliente, { usuarioId = null, alRecibir = null } = {}) {
         const alerta = payload.new;
         if (usuarioId && alerta.autor_id === usuarioId) return;
 
+        sonarAlarma();
         mostrarBannerAlerta('Alerta SOS: un vecino pidió ayuda. Toca para cerrar.');
         if (alRecibir) alRecibir(alerta);
       }
@@ -30,5 +75,4 @@ function mostrarBannerAlerta(texto) {
   }
 
   caja.textContent = texto;
-  if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
 }
