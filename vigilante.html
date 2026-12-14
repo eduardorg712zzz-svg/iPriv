@@ -95,7 +95,8 @@
       font-size: 0.95rem;
     }
     .panel input,
-    .panel select {
+    .panel select,
+    .panel textarea {
       font: inherit;
       font-weight: 400;
       padding: 12px;
@@ -151,6 +152,14 @@
     .btn-salida:disabled {
       opacity: 0.6;
     }
+    .detalle-cal {
+      background: #E6F2EC;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .detalle-cal p {
+      margin: 4px 0 0;
+    }
     .tabbar-caseta {
       position: fixed;
       left: 0;
@@ -158,7 +167,7 @@
       bottom: 0;
       z-index: 10;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       background: var(--surface);
       border-top: 1px solid var(--line);
       padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -168,7 +177,7 @@
       background: none;
       border: 0;
       font: inherit;
-      font-size: 1rem;
+      font-size: 0.95rem;
       color: var(--muted);
       cursor: pointer;
     }
@@ -252,14 +261,65 @@
     </div>
 
     <div class="caseta" id="vistaAvisos" hidden>
+
+      <section class="panel">
+        <h2>Publicar aviso</h2>
+        <form id="formAviso">
+          <label>
+            Tipo
+            <select name="tipo">
+              <option value="comunicado">Comunicado</option>
+              <option value="encuesta">Encuesta</option>
+            </select>
+          </label>
+          <label>
+            Título
+            <input name="titulo" required maxlength="80" />
+          </label>
+          <label id="lblDescripcion">
+            Descripción
+            <textarea name="descripcion" rows="3" maxlength="600"></textarea>
+          </label>
+          <label id="lblOpciones" hidden>
+            Opciones (una por línea, mínimo 2)
+            <textarea name="opciones" rows="4" maxlength="800"></textarea>
+          </label>
+          <button class="btn primary" type="submit">Publicar</button>
+        </form>
+      </section>
+
       <h2>Avisos de la privada</h2>
       <div id="feedAvisos"></div>
+    </div>
+
+    <div class="caseta" id="vistaCalendario" hidden>
+      <h2>Amenidades</h2>
+      <div class="chips" id="chipsAmenidad"></div>
+
+      <div class="cal-encabezado">
+        <button class="btn-link" type="button" id="mesAnteriorCal">Anterior</button>
+        <strong id="tituloMesCal"></strong>
+        <button class="btn-link" type="button" id="mesSiguienteCal">Siguiente</button>
+      </div>
+
+      <div class="calendario" id="calendarioCal"></div>
+
+      <div class="leyenda hint">
+        <span><span class="punto libre"></span>Libre</span>
+        <span><span class="punto ocupado"></span>Apartado (toca para ver quién)</span>
+      </div>
+
+      <div class="detalle-cal" id="detalleCal" hidden></div>
+
+      <h3>Reservaciones de este mes</h3>
+      <ul class="lista-simple" id="listaReservasCal"></ul>
     </div>
   </main>
 
   <nav class="tabbar-caseta" id="tabs" hidden>
     <button class="tab-caseta" type="button" data-vista="vistaCaseta" aria-current="page">Caseta</button>
     <button class="tab-caseta" type="button" data-vista="vistaAvisos">Avisos</button>
+    <button class="tab-caseta" type="button" data-vista="vistaCalendario">Calendario</button>
   </nav>
 
   <div class="aviso" id="aviso" role="status" hidden></div>
@@ -283,12 +343,58 @@
     const fmtFecha = (fecha) =>
       new Date(fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
+    const fmtLargo = (claveFechaTexto) =>
+      new Date(`${claveFechaTexto}T12:00:00`).toLocaleDateString('es-MX', {
+        weekday: 'long', day: 'numeric', month: 'long',
+      });
+
     const LABELS = { comunicado: 'Comunicado', alerta: 'Alerta SOS' };
+    const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+      'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+    const claveFecha = (d) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    const hoyLocal = () => {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d;
+    };
 
     const sb = window.supabase.createClient(
       CONFIG.SUPABASE_URL,
       CONFIG.SUPABASE_PUBLISHABLE_KEY
     );
+
+    let usuarioId = null;
+
+    let avisoTimer = null;
+    function mostrarAviso(texto) {
+      const aviso = $('#aviso');
+      aviso.textContent = texto;
+      aviso.hidden = false;
+      clearTimeout(avisoTimer);
+      avisoTimer = setTimeout(() => { aviso.hidden = true; }, 4000);
+    }
+
+
+    function mostrarVista(id) {
+      ['vistaCaseta', 'vistaAvisos', 'vistaCalendario'].forEach((v) => {
+        $('#' + v).hidden = v !== id;
+      });
+      document.querySelectorAll('.tab-caseta').forEach((t) => {
+        if (t.dataset.vista === id) t.setAttribute('aria-current', 'page');
+        else t.removeAttribute('aria-current');
+      });
+      if (id === 'vistaAvisos') cargarAvisos();
+      if (id === 'vistaCalendario') iniciarCalendario();
+      window.scrollTo(0, 0);
+    }
+
+    document.querySelectorAll('.tab-caseta').forEach((tab) => {
+      tab.addEventListener('click', () => mostrarVista(tab.dataset.vista));
+    });
+
 
     const video = $('#video');
     const lienzo = $('#lienzo');
@@ -298,16 +404,6 @@
     let visitaActual = null;
     let ultimoCodigo = null;
     let ultimoTiempo = 0;
-
-    let avisoTimer = null;
-
-    function mostrarAviso(texto) {
-      const aviso = $('#aviso');
-      aviso.textContent = texto;
-      aviso.hidden = false;
-      clearTimeout(avisoTimer);
-      avisoTimer = setTimeout(() => { aviso.hidden = true; }, 4000);
-    }
 
     function mostrarResultado(titulo, tipo = 'neutral', detalle = '') {
       const r = $('#resultado');
@@ -427,7 +523,6 @@
       if (codigo) buscarCodigo(codigo);
     });
 
-
     async function cargarDentro() {
       const lista = $('#listaDentro');
 
@@ -510,7 +605,6 @@
       `).join('');
     }
 
-
     function escanearCuadro() {
       const vistaActiva = !$('#vistaCaseta').hidden;
 
@@ -553,15 +647,85 @@
       }
     }
 
-
     $('#btnAlertas').addEventListener('click', async () => {
-      const { data } = await sb.auth.getSession();
-      if (!data.session) return;
-
-      const resultado = await activarNotificaciones(sb, data.session.user.id);
+      if (!usuarioId) return;
+      const resultado = await activarNotificaciones(sb, usuarioId);
       mostrarAviso(resultado.ok ? 'Alertas activadas en este celular.' : resultado.motivo);
     });
 
+
+    const formAviso = $('#formAviso');
+    const selectTipoAviso = formAviso.querySelector('select[name="tipo"]');
+    const campoOpciones = formAviso.querySelector('textarea[name="opciones"]');
+
+    selectTipoAviso.addEventListener('change', () => {
+      const esEncuesta = selectTipoAviso.value === 'encuesta';
+      $('#lblOpciones').hidden = !esEncuesta;
+      $('#lblDescripcion').hidden = esEncuesta;
+      campoOpciones.required = esEncuesta;
+    });
+
+    formAviso.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const datos = Object.fromEntries(new FormData(e.target));
+      const titulo = datos.titulo.trim();
+      const boton = e.target.querySelector('button[type="submit"]');
+      let error = null;
+
+      boton.disabled = true;
+
+      if (datos.tipo === 'comunicado') {
+        ({ error } = await sb.from('publicaciones').insert({
+          autor_id: usuarioId,
+          tipo: 'comunicado',
+          titulo,
+          descripcion: datos.descripcion.trim() || null,
+        }));
+      } else {
+        const opciones = datos.opciones
+          .split('\n')
+          .map((o) => o.trim())
+          .filter(Boolean)
+          .slice(0, 10);
+
+        if (opciones.length < 2) {
+          boton.disabled = false;
+          return mostrarAviso('La encuesta necesita al menos dos opciones.');
+        }
+
+        const { data: encuesta, error: errorEncuesta } = await sb
+          .from('encuestas')
+          .insert({ autor_id: usuarioId, titulo })
+          .select('id')
+          .single();
+
+        error = errorEncuesta;
+
+        if (!error) {
+          ({ error } = await sb.from('encuesta_opciones').insert(
+            opciones.map((texto, orden) => ({ encuesta_id: encuesta.id, texto, orden }))
+          ));
+
+          if (error) {
+            await sb.from('encuestas').delete().eq('id', encuesta.id);
+          }
+        }
+      }
+
+      boton.disabled = false;
+
+      if (error) {
+        console.error(error);
+        return mostrarAviso('No se pudo publicar. Intenta de nuevo.');
+      }
+
+      e.target.reset();
+      $('#lblOpciones').hidden = true;
+      $('#lblDescripcion').hidden = false;
+      campoOpciones.required = false;
+      mostrarAviso('Aviso publicado.');
+      cargarAvisos();
+    });
 
     const autorTexto = (a) =>
       a?.nombre ? `${a.nombre}${a.casa ? ', casa ' + a.casa : ''}` : 'Vecino';
@@ -659,21 +823,130 @@
     }
 
 
-    function mostrarVista(id) {
-      ['vistaCaseta', 'vistaAvisos'].forEach((v) => {
-        $('#' + v).hidden = v !== id;
-      });
-      document.querySelectorAll('.tab-caseta').forEach((t) => {
-        if (t.dataset.vista === id) t.setAttribute('aria-current', 'page');
-        else t.removeAttribute('aria-current');
-      });
-      if (id === 'vistaAvisos') cargarAvisos();
-      window.scrollTo(0, 0);
+    let amenidadesCal = [];
+    let amenidadCal = null;
+    let mesCal = null;
+    let reservasMes = [];
+
+    async function iniciarCalendario() {
+      if (amenidadesCal.length === 0) {
+        const { data, error } = await sb.from('amenidades').select('id, nombre').order('nombre');
+        if (error) {
+          console.error(error);
+          return mostrarAviso('No se pudieron cargar las amenidades.');
+        }
+        amenidadesCal = data;
+        amenidadCal = data[0]?.id ?? null;
+        mesCal = hoyLocal();
+        mesCal.setDate(1);
+        renderChipsCal();
+      }
+      cargarReservasMes();
     }
 
-    document.querySelectorAll('.tab-caseta').forEach((tab) => {
-      tab.addEventListener('click', () => mostrarVista(tab.dataset.vista));
+    async function cargarReservasMes() {
+      const inicio = new Date(mesCal.getFullYear(), mesCal.getMonth(), 1);
+      const fin = new Date(mesCal.getFullYear(), mesCal.getMonth() + 1, 0);
+
+      const { data, error } = await sb.rpc('reservaciones_vigilante', {
+        p_desde: claveFecha(inicio),
+        p_hasta: claveFecha(fin),
+      });
+
+      if (error) {
+        console.error(error);
+        return mostrarAviso('No se pudo cargar el calendario.');
+      }
+
+      reservasMes = data ?? [];
+      renderCalendarioCal();
+    }
+
+    function renderChipsCal() {
+      $('#chipsAmenidad').innerHTML = amenidadesCal.map((a) => `
+        <button type="button" class="chip ${a.id === amenidadCal ? 'activa' : ''}"
+          data-amenidad="${a.id}">${escapeHTML(a.nombre)}</button>
+      `).join('');
+    }
+
+    function renderCalendarioCal() {
+      const año = mesCal.getFullYear();
+      const mes = mesCal.getMonth();
+      const hoyClave = claveFecha(hoyLocal());
+
+      $('#tituloMesCal').textContent = `${MESES[mes]} ${año}`;
+
+      const primerDia = new Date(año, mes, 1).getDay();
+      const diasMes = new Date(año, mes + 1, 0).getDate();
+
+      let html = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
+        .map((d) => `<div class="cal-cab">${d}</div>`).join('');
+      html += '<div></div>'.repeat(primerDia);
+
+      for (let dia = 1; dia <= diasMes; dia++) {
+        const fecha = claveFecha(new Date(año, mes, dia));
+        const ocupado = reservasMes.some((r) => r.amenidad_id === amenidadCal && r.fecha === fecha);
+
+        let clase = 'libre';
+        if (fecha < hoyClave) clase = 'pasado';
+        else if (ocupado) clase = 'ocupado';
+
+        const deshabilitado = clase === 'ocupado' ? '' : 'disabled';
+        html += `<button type="button" class="cal-dia ${clase}" data-fecha="${fecha}" ${deshabilitado}>${dia}</button>`;
+      }
+
+      $('#calendarioCal').innerHTML = html;
+
+      const delMes = reservasMes
+        .filter((r) => r.amenidad_id === amenidadCal)
+        .sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+      $('#listaReservasCal').innerHTML = delMes.length === 0
+        ? '<li class="hint">Nadie ha apartado esta amenidad este mes.</li>'
+        : delMes.map((r) => `
+            <li>
+              <strong>${escapeHTML(fmtLargo(r.fecha))}</strong>
+              <p class="hint">${escapeHTML(r.residente ?? 'Vecino')}${r.casa ? ', casa ' + escapeHTML(r.casa) : ''}</p>
+            </li>
+          `).join('');
+    }
+
+    $('#chipsAmenidad').addEventListener('click', (e) => {
+      const boton = e.target.closest('[data-amenidad]');
+      if (!boton) return;
+      amenidadCal = boton.dataset.amenidad;
+      $('#detalleCal').hidden = true;
+      renderChipsCal();
+      renderCalendarioCal();
     });
+
+    $('#calendarioCal').addEventListener('click', (e) => {
+      const boton = e.target.closest('[data-fecha]');
+      if (!boton || boton.disabled) return;
+
+      const r = reservasMes.find((x) => x.amenidad_id === amenidadCal && x.fecha === boton.dataset.fecha);
+      if (!r) return;
+
+      const nombreAmenidad = amenidadesCal.find((a) => a.id === amenidadCal)?.nombre ?? 'Amenidad';
+      $('#detalleCal').innerHTML = `
+        <strong>${escapeHTML(nombreAmenidad)}, ${escapeHTML(fmtLargo(r.fecha))}</strong>
+        <p>Apartada por ${escapeHTML(r.residente ?? 'Vecino')}${r.casa ? ', casa ' + escapeHTML(r.casa) : ''}</p>
+      `;
+      $('#detalleCal').hidden = false;
+    });
+
+    $('#mesAnteriorCal').addEventListener('click', () => {
+      mesCal.setMonth(mesCal.getMonth() - 1);
+      $('#detalleCal').hidden = true;
+      cargarReservasMes();
+    });
+
+    $('#mesSiguienteCal').addEventListener('click', () => {
+      mesCal.setMonth(mesCal.getMonth() + 1);
+      $('#detalleCal').hidden = true;
+      cargarReservasMes();
+    });
+
 
     $('#btnSalir').addEventListener('click', async () => {
       await sb.auth.signOut();
@@ -699,6 +972,7 @@
         return;
       }
 
+      usuarioId = data.session.user.id;
       $('#contenido').hidden = false;
       $('#tabs').hidden = false;
       cargarDentro();
@@ -723,7 +997,6 @@
       });
     }
 
-    // El service worker hace falta para recibir notificaciones push
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
     }
