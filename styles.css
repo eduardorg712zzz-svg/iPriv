@@ -694,3 +694,8 @@ textarea:focus {
   border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow: var(--glass-brillo), 0 14px 36px rgba(30, 36, 46, 0.12);
 }
+
+/* El SOS de la app de vecinos solo aparece en Inicio */
+body:has(#view-inicio:not(.active)) #sosBtn {
+  display: none;
+}
