@@ -358,7 +358,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="config.js?v=14"></script>
-  <script src="alertas.js?v=14"></script>
+  <script src="alertas.js?v=15"></script>
   <script src="push.js?v=14"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
@@ -985,6 +985,7 @@
 
     function iniciarSOS(e) {
       e.preventDefault();
+      desbloquearAudio();
       sosBtn.classList.add('holding');
       sosTimer = setTimeout(activarSOS, SOS_HOLD_MS);
     }
@@ -996,7 +997,7 @@
 
     async function activarSOS() {
       cancelarSOS();
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      sonarAlarma();
       if (!usuarioId) return;
 
       const { error } = await sb.from('publicaciones').insert({
