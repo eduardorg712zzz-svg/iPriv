@@ -485,6 +485,7 @@ let sosTimer = null;
 
 function iniciarSOS(e) {
   e.preventDefault();
+  desbloquearAudio();
   sosBtn.classList.add('holding');
   sosTimer = setTimeout(activarSOS, SOS_HOLD_MS);
 }
@@ -497,7 +498,7 @@ function cancelarSOS() {
 async function activarSOS() {
   cancelarSOS();
 
-  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  sonarAlarma();
   if (!usuarioActual) return;
 
   const { error } = await supabaseClient.from('publicaciones').insert({
