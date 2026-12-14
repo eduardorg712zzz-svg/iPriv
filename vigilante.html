@@ -4,23 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Caseta · Mi Privada</title>
-  <meta name="theme-color" content="#172225" />
+  <meta name="theme-color" content="#16375E" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Caseta" />
   <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=17" />
   <style>
     body {
       padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
     }
+    #vistaCuenta .btn {
+      width: 100%;
+    }
+    .topbar-acciones {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
     .btn-salir {
       font: inherit;
       font-weight: 700;
-      color: #fff;
-      background: none;
-      border: 1px solid rgba(255, 255, 255, 0.5);
+      color: var(--accent);
+      background: var(--glass-fuerte);
+      border: 1px solid var(--glass-borde);
       border-radius: 8px;
       padding: 6px 12px;
       cursor: pointer;
@@ -68,8 +76,8 @@
     .resultado strong {
       font-size: 1.2rem;
     }
-    .resultado.ok { background: #E6F2EC; }
-    .resultado.error { background: #FDECEE; }
+    .resultado.ok { background: rgba(22, 55, 94, 0.16); }
+    .resultado.error { background: rgba(215, 38, 61, 0.14); }
     .panel {
       display: grid;
       gap: 12px;
@@ -153,7 +161,7 @@
       opacity: 0.6;
     }
     .detalle-cal {
-      background: #E6F2EC;
+      background: rgba(22, 55, 94, 0.14);
       border-radius: var(--radius);
       padding: 14px 16px;
     }
@@ -166,13 +174,22 @@
       right: 0;
       bottom: 0;
       z-index: 10;
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
+      display: flex;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
       background: var(--surface);
       border-top: 1px solid var(--line);
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     .tab-caseta {
+      flex: 0 0 auto;
+      min-width: 96px;
+      padding: 0 14px;
+      scroll-snap-align: center;
+      white-space: nowrap;
       min-height: 60px;
       background: none;
       border: 0;
@@ -197,14 +214,16 @@
 
   <header class="topbar">
     <h1>Caseta</h1>
-    <button class="btn-salir" id="btnSalir" type="button">Salir</button>
+    <div class="topbar-acciones">
+      <button class="sos" id="sosBtn" type="button" aria-label="Alerta de emergencia. Mantén presionado dos segundos.">
+        <span>SOS</span>
+      </button>
+    </div>
   </header>
 
   <main id="contenido" hidden>
 
     <div class="caseta" id="vistaCaseta">
-
-      <button class="btn secundario" id="btnAlertas" type="button">Activar alertas en este celular</button>
 
       <div class="visor">
         <video id="video" playsinline muted></video>
@@ -314,12 +333,21 @@
       <h3>Reservaciones de este mes</h3>
       <ul class="lista-simple" id="listaReservasCal"></ul>
     </div>
+
+    <div class="caseta" id="vistaCuenta" hidden>
+      <h2>Mi cuenta</h2>
+      <p class="hint">Sesión iniciada como</p>
+      <p class="correo" id="correoUsuario"></p>
+      <button class="btn primary" id="btnAlertas" type="button">Activar notificaciones</button>
+      <button class="btn secundario" id="btnSalir" type="button">Cerrar sesión</button>
+    </div>
   </main>
 
   <nav class="tabbar-caseta" id="tabs" hidden>
     <button class="tab-caseta" type="button" data-vista="vistaCaseta" aria-current="page">Caseta</button>
     <button class="tab-caseta" type="button" data-vista="vistaAvisos">Avisos</button>
     <button class="tab-caseta" type="button" data-vista="vistaCalendario">Calendario</button>
+    <button class="tab-caseta" type="button" data-vista="vistaCuenta">Mi cuenta</button>
   </nav>
 
   <div class="aviso" id="aviso" role="status" hidden></div>
@@ -379,7 +407,7 @@
 
 
     function mostrarVista(id) {
-      ['vistaCaseta', 'vistaAvisos', 'vistaCalendario'].forEach((v) => {
+      ['vistaCaseta', 'vistaAvisos', 'vistaCalendario', 'vistaCuenta'].forEach((v) => {
         $('#' + v).hidden = v !== id;
       });
       document.querySelectorAll('.tab-caseta').forEach((t) => {
@@ -948,6 +976,48 @@
     });
 
 
+    const sosBtn = $('#sosBtn');
+    const SOS_HOLD_MS = 2000;
+    let sosTimer = null;
+
+    function iniciarSOS(e) {
+      e.preventDefault();
+      sosBtn.classList.add('holding');
+      sosTimer = setTimeout(activarSOS, SOS_HOLD_MS);
+    }
+
+    function cancelarSOS() {
+      clearTimeout(sosTimer);
+      sosBtn.classList.remove('holding');
+    }
+
+    async function activarSOS() {
+      cancelarSOS();
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      if (!usuarioId) return;
+
+      const { error } = await sb.from('publicaciones').insert({
+        autor_id: usuarioId,
+        tipo: 'alerta',
+        titulo: 'Alerta de emergencia',
+        descripcion: 'El vigilante pidió ayuda desde la caseta.',
+        estatus: 'activo',
+      });
+
+      if (error) {
+        console.error(error);
+        mostrarAviso('No se pudo enviar la alerta. Avisa por otro medio.');
+        return;
+      }
+      mostrarAviso('Alerta enviada a los vecinos.');
+    }
+
+    sosBtn.addEventListener('pointerdown', iniciarSOS);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((evento) => {
+      sosBtn.addEventListener(evento, cancelarSOS);
+    });
+    sosBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
     $('#btnSalir').addEventListener('click', async () => {
       await sb.auth.signOut();
       window.location.replace('index.html');
@@ -973,6 +1043,7 @@
       }
 
       usuarioId = data.session.user.id;
+      $('#correoUsuario').textContent = data.session.user.email ?? '';
       $('#contenido').hidden = false;
       $('#tabs').hidden = false;
       cargarDentro();
@@ -980,6 +1051,7 @@
       activarCamara();
 
       iniciarAlertas(sb, {
+        usuarioId,
         alRecibir: async (alerta) => {
           const { data: autor } = await sb
             .from('perfiles')
