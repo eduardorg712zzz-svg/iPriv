@@ -699,3 +699,8 @@ textarea:focus {
 body:has(#view-inicio:not(.active)) #sosBtn {
   display: none;
 }
+
+/* La barra "Mi Privada" con el SOS solo aparece en Inicio */
+body:has(#view-inicio:not(.active)) .topbar {
+  display: none;
+}
