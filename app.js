@@ -136,10 +136,9 @@ async function cargarFeed() {
         .limit(30),
     ]);
 
-    if (anuncios.error) throw new Error('anuncios: ' + anuncios.error.message);
-    if (encuestas.error) throw new Error('encuestas: ' + encuestas.error.message);
+    if (anuncios.error) throw anuncios.error;
+    if (encuestas.error) throw encuestas.error;
 
-    // Nombres de quienes publicaron encuestas, en una consulta aparte
     const idsAutores = [...new Set(encuestas.data.map((en) => en.autor_id))];
     let autorPorId = {};
 
@@ -149,14 +148,14 @@ async function cargarFeed() {
         .select('id, nombre, casa')
         .in('id', idsAutores);
 
-      if (errorAutores) throw new Error('autores: ' + errorAutores.message);
+      if (errorAutores) throw errorAutores;
       autorPorId = Object.fromEntries(autores.map((a) => [a.id, a]));
     }
 
     const encuestasConResumen = await Promise.all(
       encuestas.data.map(async (en) => {
         const { data, error } = await supabaseClient.rpc('resumen_encuesta', { p_encuesta_id: en.id });
-        if (error) throw new Error('resumen: ' + error.message);
+        if (error) throw error;
         return { ...en, tipo: 'encuesta', resumen: data, perfiles: autorPorId[en.autor_id] ?? null };
       })
     );
@@ -174,7 +173,7 @@ async function cargarFeed() {
       .join('');
   } catch (err) {
     console.error(err);
-    feed.innerHTML = `<p class="empty">Error: ${escapeHTML(err.message)}</p>`;
+    feed.innerHTML = '<p class="empty">No se pudieron cargar las publicaciones. Intenta de nuevo en unos segundos.</p>';
   }
 }
 
