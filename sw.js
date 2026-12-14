@@ -57,6 +57,8 @@ self.addEventListener('push', (evento) => {
       badge: './icon-192.png',
       tag: 'mi-privada-sos',
       renotify: true,
+      requireInteraction: true,
+      vibrate: [700, 300, 700, 300, 700, 300, 700],
       data: { url: datos.url || './' },
     })
   );
