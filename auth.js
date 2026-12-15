@@ -9,6 +9,10 @@ let vieneDeEnlaceDeCuenta =
   parametrosURL.get('type') === 'invite' ||
   parametrosURL.get('type') === 'recovery';
 
+// Mientras es true, los escuchadores de sesión no entran a la app:
+// el inicio de sesión valida primero que la cuenta sea de la privada elegida.
+let validandoPrivada = false;
+
 const supabaseClient = window.supabase.createClient(
   CONFIG.SUPABASE_URL,
   CONFIG.SUPABASE_PUBLISHABLE_KEY
@@ -48,8 +52,35 @@ function terminarEnlaceDeCuenta() {
   history.replaceState(null, '', window.location.pathname);
 }
 
+async function cargarPrivadas() {
+  const select = $a('#selectPrivada');
+  if (!select) return;
+
+  const { data, error } = await supabaseClient
+    .from('privadas')
+    .select('id, nombre')
+    .eq('activa', true)
+    .order('nombre');
+
+  if (error) {
+    console.error(error);
+    mensaje('#msg-entrar', 'No se pudieron cargar las privadas. Recarga la página.');
+    return;
+  }
+
+  for (const privada of data) {
+    const opcion = document.createElement('option');
+    opcion.value = privada.id;
+    opcion.textContent = privada.nombre;
+    select.appendChild(opcion);
+  }
+}
+cargarPrivadas();
+
 
 supabaseClient.auth.onAuthStateChange((evento, sesion) => {
+  if (validandoPrivada) return;
+
   if (evento === 'PASSWORD_RECOVERY') {
     vieneDeEnlaceDeCuenta = true;
     mostrarAuth('auth-nueva-clave');
@@ -77,18 +108,44 @@ supabaseClient.auth.onAuthStateChange((evento, sesion) => {
 $a('#formEntrar').addEventListener('submit', async (e) => {
   e.preventDefault();
   const datos = new FormData(e.target);
-  mensaje('#msg-entrar', 'Entrando...', 'ok');
+  const privadaElegida = datos.get('privada');
 
-  const { error } = await supabaseClient.auth.signInWithPassword({
+  if (!privadaElegida) {
+    return mensaje('#msg-entrar', 'Elige tu privada.');
+  }
+
+  mensaje('#msg-entrar', 'Entrando...', 'ok');
+  validandoPrivada = true;
+
+  const { data: intento, error } = await supabaseClient.auth.signInWithPassword({
     email: datos.get('email').trim(),
     password: datos.get('password'),
   });
 
   if (error) {
-    mensaje('#msg-entrar', 'Correo o contraseña incorrectos.');
-  } else {
-    e.target.reset();
+    validandoPrivada = false;
+    return mensaje('#msg-entrar', 'Correo o contraseña incorrectos.');
   }
+
+  const { data: perfil } = await supabaseClient
+    .from('perfiles')
+    .select('privada_id, rol')
+    .eq('id', intento.user.id)
+    .maybeSingle();
+
+  validandoPrivada = false;
+
+  if (!perfil || perfil.privada_id !== privadaElegida) {
+    await supabaseClient.auth.signOut();
+    return mensaje('#msg-entrar', 'Tu cuenta no pertenece a esta privada.');
+  }
+
+  e.target.reset();
+
+  if (perfil.rol === 'vigilante') {
+    return window.location.replace('vigilante.html');
+  }
+  entrarALaApp(intento.user);
 });
 
 
@@ -158,7 +215,7 @@ $a('#btnSalir').addEventListener('click', async () => {
 
 
 supabaseClient.auth.onAuthStateChange((evento, sesion) => {
-  if (!sesion || vieneDeEnlaceDeCuenta) return;
+  if (!sesion || vieneDeEnlaceDeCuenta || validandoPrivada) return;
 
   // Se espera un momento para no consultar dentro del mismo evento de sesión
   setTimeout(async () => {
