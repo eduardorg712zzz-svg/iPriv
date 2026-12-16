@@ -6,6 +6,7 @@ const LABELS = {
 const SOS_HOLD_MS = 2000;
 
 let usuarioActual = null;
+let pagoActivo = null; // null = sin revisar, true = activo, false = vencido
 let usuarioRol = null;
 let alertasIniciadas = false;
 
@@ -38,6 +39,10 @@ function mostrarAviso(texto) {
 
 
 function mostrarVista(id) {
+  if (pagoActivo === false && id !== 'view-perfil') {
+    mostrarAviso('Tu pago está vencido. Realízalo en Mi cuenta para usar la app.');
+    id = 'view-perfil';
+  }
   document.querySelectorAll('.view').forEach((vista) => {
     vista.classList.toggle('active', vista.id === id);
   });
@@ -52,6 +57,7 @@ function mostrarVista(id) {
   if (id === 'view-inicio') cargarFeed();
   if (id === 'view-solicitudes') cargarSolicitudes();
   if (id === 'view-codigos') cargarCodigos();
+  if (id === 'view-perfil') cargarPago();
   window.scrollTo(0, 0);
 }
 
@@ -538,6 +544,8 @@ supabaseClient.auth.onAuthStateChange((evento, sesion) => {
 
   if (!usuarioActual) {
     usuarioRol = null;
+    pagoActivo = null;
+    aplicarBloqueoPago();
     $('#feed').innerHTML = '';
     $('#listaCodigos').innerHTML = '';
     $('#listaSolicitudes').innerHTML = '';
@@ -554,7 +562,10 @@ supabaseClient.auth.onAuthStateChange((evento, sesion) => {
       .maybeSingle();
     usuarioRol = data?.rol ?? null;
 
-    if (['INITIAL_SESSION', 'SIGNED_IN', 'USER_UPDATED'].includes(evento)) {
+    await cargarPago();
+    if (pagoActivo === false) {
+      mostrarVista('view-perfil');
+    } else if (['INITIAL_SESSION', 'SIGNED_IN', 'USER_UPDATED'].includes(evento)) {
       cargarFeed();
     }
 
@@ -761,3 +772,55 @@ $('#misReservas').addEventListener('click', manejarClicReserva);
 
 document.querySelector('[data-target="view-reservar"]')
   .addEventListener('click', iniciarReservas);
+
+// ---- Estatus de pago (Mi cuenta) ----
+let pagoDatos = null;
+
+async function cargarPago() {
+  if (!usuarioActual || !$('#estatusTexto')) return;
+
+  const { data, error } = await supabaseClient.rpc('mi_pago');
+  if (error) {
+    console.error(error);
+    $('#estatusTexto').textContent = 'No se pudo cargar';
+    return;
+  }
+
+  pagoDatos = data;
+  const activo = data.activo === true;
+  pagoActivo = activo;
+
+  $('#estatusTexto').textContent = activo ? 'Activo' : 'Vencido';
+  $('#estatusTexto').className = `estatus ${activo ? 'estatus-activo' : 'estatus-vencido'}`;
+
+  $('#estatusVence').textContent = (data.vence
+    ? `Vence el ${new Date(data.vence + 'T12:00:00').toLocaleDateString('es-MX', {
+        day: 'numeric', month: 'long', year: 'numeric',
+      })}`
+    : 'Sin pago registrado') + (activo ? '' : ' · Paga para desbloquear la app');
+
+  $('#btnPagar').hidden = false;
+  aplicarBloqueoPago();
+}
+
+function mostrarDatosPago() {
+  if (!pagoDatos) return;
+  $('#pagoBanco').textContent = pagoDatos.banco ?? 'Por confirmar';
+  $('#pagoClabe').textContent = pagoDatos.clabe ?? 'Por confirmar';
+  $('#pagoBeneficiario').textContent = pagoDatos.beneficiario ?? 'Por confirmar';
+  $('#pagoReferencia').textContent = pagoDatos.referencia ?? '';
+  $('#modalPago').hidden = false;
+}
+
+$('#btnPagar').addEventListener('click', mostrarDatosPago);
+$('#cerrarPago').addEventListener('click', () => {
+  $('#modalPago').hidden = true;
+});
+
+// Con pago vencido, solo se puede usar Mi cuenta
+function aplicarBloqueoPago() {
+  const bloqueado = pagoActivo === false;
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.disabled = bloqueado && tab.dataset.target !== 'view-perfil';
+  });
+}
