@@ -13,6 +13,9 @@ let vieneDeEnlaceDeCuenta =
 // el inicio de sesión valida primero que la cuenta sea de la privada elegida.
 let validandoPrivada = false;
 
+// Privada que eligió la persona con los botones: { id, nombre } o null
+let privadaSeleccionada = null;
+
 const supabaseClient = window.supabase.createClient(
   CONFIG.SUPABASE_URL,
   CONFIG.SUPABASE_PUBLISHABLE_KEY
@@ -52,9 +55,21 @@ function terminarEnlaceDeCuenta() {
   history.replaceState(null, '', window.location.pathname);
 }
 
+// Sin privada elegida se muestran los botones; con privada, el inicio de sesión
+function pantallaDeAcceso() {
+  return privadaSeleccionada ? 'auth-entrar' : 'auth-privadas';
+}
+
+function elegirPrivada(privada) {
+  privadaSeleccionada = privada;
+  $a('#nombrePrivada').textContent = privada.nombre;
+  mensaje('#msg-entrar', '', 'error');
+  mostrarAuth('auth-entrar');
+}
+
 async function cargarPrivadas() {
-  const select = $a('#selectPrivada');
-  if (!select) return;
+  const contenedor = $a('#botonesPrivadas');
+  if (!contenedor) return;
 
   const { data, error } = await supabaseClient
     .from('privadas')
@@ -64,15 +79,17 @@ async function cargarPrivadas() {
 
   if (error) {
     console.error(error);
-    mensaje('#msg-entrar', 'No se pudieron cargar las privadas. Recarga la página.');
+    mensaje('#msg-privadas', 'No se pudieron cargar las privadas. Recarga la página.');
     return;
   }
 
   for (const privada of data) {
-    const opcion = document.createElement('option');
-    opcion.value = privada.id;
-    opcion.textContent = privada.nombre;
-    select.appendChild(opcion);
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'boton-privada';
+    boton.textContent = privada.nombre;
+    boton.addEventListener('click', () => elegirPrivada(privada));
+    contenedor.appendChild(boton);
   }
 }
 cargarPrivadas();
@@ -100,19 +117,26 @@ supabaseClient.auth.onAuthStateChange((evento, sesion) => {
       entrarALaApp(sesion.user);
     }
   } else {
-    mostrarAuth('auth-entrar');
+    mostrarAuth(pantallaDeAcceso());
   }
+});
+
+
+$a('#linkCambiarPrivada').addEventListener('click', () => {
+  privadaSeleccionada = null;
+  mostrarAuth('auth-privadas');
 });
 
 
 $a('#formEntrar').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const datos = new FormData(e.target);
-  const privadaElegida = datos.get('privada');
 
-  if (!privadaElegida) {
-    return mensaje('#msg-entrar', 'Elige tu privada.');
+  if (!privadaSeleccionada) {
+    return mostrarAuth('auth-privadas');
   }
+
+  const privada = privadaSeleccionada;
+  const datos = new FormData(e.target);
 
   mensaje('#msg-entrar', 'Entrando...', 'ok');
   validandoPrivada = true;
@@ -135,9 +159,9 @@ $a('#formEntrar').addEventListener('submit', async (e) => {
 
   validandoPrivada = false;
 
-  if (!perfil || perfil.privada_id !== privadaElegida) {
+  if (!perfil || perfil.privada_id !== privada.id) {
     await supabaseClient.auth.signOut();
-    return mensaje('#msg-entrar', 'Tu cuenta no pertenece a esta privada.');
+    return mensaje('#msg-entrar', `Tu cuenta no pertenece a ${privada.nombre}.`);
   }
 
   e.target.reset();
@@ -210,6 +234,7 @@ $a('#formRecuperar').addEventListener('submit', async (e) => {
 
 
 $a('#btnSalir').addEventListener('click', async () => {
+  privadaSeleccionada = null;
   await supabaseClient.auth.signOut();
 });
 
