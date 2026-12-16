@@ -704,3 +704,91 @@ body:has(#view-inicio:not(.active)) #sosBtn {
 body:has(#view-inicio:not(.active)) .topbar {
   display: none;
 }
+
+/* Pantalla para elegir privada */
+.botones-privadas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.boton-privada {
+  font: inherit;
+  font-weight: 700;
+  padding: 18px 10px;
+  border: 1px solid var(--glass-borde);
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(145deg, #1E4A80, var(--accent));
+  box-shadow: 0 8px 20px rgba(22, 55, 94, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.boton-privada:active {
+  transform: scale(0.97);
+}
+
+.privada-actual {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+/* Evita que el margen del formulario de acceso deje una franja gris arriba */
+body {
+  display: flow-root;
+}
+
+/* Estatus de pago en Mi cuenta */
+.pago-card {
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-borde);
+  box-shadow: var(--glass-brillo), var(--sombra);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.estatus {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin: 4px 0;
+}
+
+.estatus-activo { color: #1F7A4D; }
+.estatus-vencido { color: var(--sos); }
+
+.datos-pago {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.datos-pago dt {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.datos-pago dd {
+  margin: 0 0 10px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.referencia {
+  font-size: 1.6rem !important;
+  letter-spacing: 0.12em;
+}
+
+/* Pestañas bloqueadas con pago vencido */
+.tab:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
