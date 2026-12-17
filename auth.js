@@ -151,11 +151,7 @@ $a('#formEntrar').addEventListener('submit', async (e) => {
     return mensaje('#msg-entrar', 'Correo o contraseña incorrectos.');
   }
 
-  const { data: perfil } = await supabaseClient
-    .from('perfiles')
-    .select('privada_id, rol')
-    .eq('id', intento.user.id)
-    .maybeSingle();
+  const { data: perfil } = await supabaseClient.rpc('mi_perfil');
 
   validandoPrivada = false;
 
@@ -242,13 +238,8 @@ $a('#btnSalir').addEventListener('click', async () => {
 supabaseClient.auth.onAuthStateChange((evento, sesion) => {
   if (!sesion || vieneDeEnlaceDeCuenta || validandoPrivada) return;
 
-  // Se espera un momento para no consultar dentro del mismo evento de sesión
   setTimeout(async () => {
-    const { data } = await supabaseClient
-      .from('perfiles')
-      .select('rol')
-      .eq('id', sesion.user.id)
-      .maybeSingle();
+    const { data } = await supabaseClient.rpc('mi_perfil');
 
     if (data?.rol === 'vigilante') {
       window.location.replace('vigilante.html');
