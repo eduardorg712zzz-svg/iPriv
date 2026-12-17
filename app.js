@@ -40,7 +40,7 @@ function mostrarAviso(texto) {
 
 function mostrarVista(id) {
   if (pagoActivo === false && id !== 'view-perfil') {
-    mostrarAviso('Tu pago está vencido. Realízalo en Mi cuenta para usar la app.');
+        mostrarAviso('Tu pago está vencido o no se pudo verificar. Revísalo en Mi cuenta.');
     id = 'view-perfil';
   }
   document.querySelectorAll('.view').forEach((vista) => {
