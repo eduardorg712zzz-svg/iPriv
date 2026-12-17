@@ -303,10 +303,11 @@
             Descripción
             <textarea name="descripcion" rows="3" maxlength="600"></textarea>
           </label>
-          <label id="lblOpciones" hidden>
-            Opciones (una por línea, mínimo 2)
-            <textarea name="opciones" rows="4" maxlength="800"></textarea>
-          </label>
+          <div id="lblOpciones" hidden>
+            <p class="hint">Opciones (mínimo 2)</p>
+            <div id="listaOpcionesAviso" class="lista-opciones"></div>
+            <button type="button" id="btnAgregarOpcionAviso" class="btn-link">+ Agregar opción</button>
+          </div>
           <button class="btn primary" type="submit">Publicar</button>
         </form>
       </section>
@@ -361,6 +362,7 @@
   <script src="config.js?v=30"></script>
   <script src="alertas.js?v=30"></script>
   <script src="push.js?v=30"></script>
+  <script src="opciones.js?v=31"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
 
