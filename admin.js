@@ -1,6 +1,12 @@
 const bloqueAdmin = document.getElementById('bloqueAdmin');
 const formInvitar = document.getElementById('formInvitar');
+const selectPrivada = document.getElementById('selectPrivada');
 const msgInvitar = document.getElementById('msg-invitar');
+
+const textoSeguro = (valor = '') =>
+  String(valor).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
 
 function mensajeInvitar(texto, tipo = 'error') {
   msgInvitar.textContent = texto;
@@ -11,16 +17,17 @@ async function revisarAdmin(sesion) {
   bloqueAdmin.hidden = true;
   if (!sesion) return;
 
-  const { data } = await supabaseClient
-    .from('perfiles')
-    .select('rol')
-    .eq('id', sesion.user.id)
-    .maybeSingle();
+  const { data, error } = await supabaseClient.rpc('mis_privadas_admin');
+  if (error || !Array.isArray(data) || data.length === 0) return;
 
-  bloqueAdmin.hidden = data?.rol !== 'admin';
+  selectPrivada.innerHTML = data
+    .map((p) => `<option value="${p.id}">${textoSeguro(p.nombre)}</option>`)
+    .join('');
+  bloqueAdmin.hidden = false;
 }
 
 supabaseClient.auth.onAuthStateChange((evento, sesion) => {
+
   setTimeout(() => revisarAdmin(sesion), 0);
 });
 
@@ -34,7 +41,11 @@ formInvitar.addEventListener('submit', async (e) => {
   mensajeInvitar('Enviando invitación...', 'ok');
 
   const { data, error } = await supabaseClient.functions.invoke('invitar-vecino', {
-    body: { email: correo, nombre: datos.nombre.trim() },
+    body: {
+      email: correo,
+      nombre: datos.nombre.trim(),
+      privada_id: datos.privada,
+    },
   });
 
   boton.disabled = false;
