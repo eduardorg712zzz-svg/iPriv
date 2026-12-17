@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=31" />
   <link rel="stylesheet" href="auth.css?v=30" />
 </head>
 <body>
@@ -117,10 +117,9 @@
           </label>
         </div>
         <div id="bloqueOpciones" hidden>
-          <label>
-            Opciones (una por línea, mínimo 2)
-            <textarea name="opciones" rows="4" maxlength="800"></textarea>
-          </label>
+          <p class="hint">Opciones (mínimo 2)</p>
+          <div id="listaOpciones" class="lista-opciones"></div>
+          <button type="button" id="btnAgregarOpcion" class="btn-link">+ Agregar opción</button>
         </div>
         <button type="submit" class="btn primary">Publicar</button>
       </form>
@@ -255,7 +254,8 @@
   <script src="auth.js?v=30"></script>
   <script src="alertas.js?v=30"></script>
   <script src="push.js?v=30"></script>
-  <script src="app.js?v=30"></script>
+  <script src="opciones.js?v=31"></script>
+  <script src="app.js?v=31"></script>
   <script src="admin.js?v=31"></script>
   <script>
     if ('serviceWorker' in navigator) {
