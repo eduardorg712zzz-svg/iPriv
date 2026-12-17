@@ -97,7 +97,7 @@ function tarjetaEncuesta(e) {
     const pct = r.total ? Math.round((o.votos / r.total) * 100) : 0;
     return `
       <button class="opcion ${r.mi_voto === o.id ? 'mi-voto' : ''}" type="button"
-        data-opcion="${o.id}" ${yaVoto ? 'disabled' : ''}>
+        data-opcion="${o.id}">
         <span class="opcion-barra" style="width:${pct}%"></span>
         <span class="opcion-texto">${escapeHTML(o.texto)}</span>
         <span class="opcion-votos">${o.votos}</span>
@@ -106,7 +106,7 @@ function tarjetaEncuesta(e) {
   }).join('');
 
   const textoVotos = `${r.total} ${r.total === 1 ? 'voto' : 'votos'}`;
-  const instruccion = yaVoto ? 'Ya votaste.' : 'Toca una opción para votar.';
+  const instruccion = yaVoto ? 'Toca otra opción para cambiar tu voto.' : 'Toca una opción para votar.';
 
   return `
     <article class="card tipo-encuesta">
@@ -185,7 +185,7 @@ async function cargarFeed() {
 
 $('#feed').addEventListener('click', async (e) => {
   const boton = e.target.closest('[data-opcion]');
-  if (!boton || boton.disabled) return;
+  if (!boton || boton.disabled || boton.classList.contains('mi-voto')) return;
 
   boton.disabled = true;
   const { error } = await supabaseClient.rpc('votar_encuesta', {
