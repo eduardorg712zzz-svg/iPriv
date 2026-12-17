@@ -186,6 +186,24 @@
   <p class="hint" id="estatusVence"></p>
   <button class="btn primary" id="btnPagar" type="button" hidden>Pagar</button>
 </div>
+
+      <div class="admin-card" id="bloqueAdmin" hidden>
+        <h3>Invitar vecino</h3>
+        <p class="hint">La invitación entra automáticamente a tu privada.</p>
+        <form id="formInvitar" class="form">
+          <label>
+            Nombre completo
+            <input name="nombre" required maxlength="120" autocapitalize="words" />
+          </label>
+          <label>
+            Correo electrónico
+            <input name="email" type="email" required autocapitalize="none" autocorrect="off" spellcheck="false" />
+          </label>
+          <button class="btn primary" type="submit">Enviar invitación</button>
+          <p class="mensaje" id="msg-invitar" role="status"></p>
+        </form>
+      </div>
+
       <button class="btn primary" id="btnAlertas" type="button">Activar alertas</button>
       <button class="btn secundario" id="btnSalir" type="button">Cerrar sesión</button>
     </section>
@@ -234,6 +252,7 @@
   <script src="alertas.js?v=11"></script>
   <script src="push.js?v=11"></script>
   <script src="app.js?v=20"></script>
+  <script src="admin.js?v=1"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
