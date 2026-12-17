@@ -550,11 +550,7 @@ supabaseClient.auth.onAuthStateChange((evento, sesion) => {
   const uid = usuarioActual.id;
 
   setTimeout(async () => {
-    const { data } = await supabaseClient
-      .from('perfiles')
-      .select('rol')
-      .eq('id', uid)
-      .maybeSingle();
+    const { data } = await supabaseClient.rpc('mi_perfil');
     usuarioRol = data?.rol ?? null;
 
     await cargarPago();
