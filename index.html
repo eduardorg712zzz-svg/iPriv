@@ -189,8 +189,12 @@
 
       <div class="admin-card" id="bloqueAdmin" hidden>
         <h3>Invitar vecino</h3>
-        <p class="hint">La invitación entra automáticamente a tu privada.</p>
+        <p class="hint">Elige la privada donde entrará la persona.</p>
         <form id="formInvitar" class="form">
+          <label>
+            Privada
+            <select name="privada" id="selectPrivada" required></select>
+          </label>
           <label>
             Nombre completo
             <input name="nombre" required maxlength="120" autocapitalize="words" />
