@@ -1033,11 +1033,7 @@ formAviso.addEventListener('submit', async (e) => {
         return;
       }
 
-      const { data: perfil } = await sb
-        .from('perfiles')
-        .select('rol')
-        .eq('id', data.session.user.id)
-        .maybeSingle();
+      const { data: perfil } = await sb.rpc('mi_perfil');
 
       if (!perfil || !['vigilante', 'admin'].includes(perfil.rol)) {
         window.location.replace('index.html');
