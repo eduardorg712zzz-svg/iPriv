@@ -689,77 +689,72 @@
 
 
     const formAviso = $('#formAviso');
-    const selectTipoAviso = formAviso.querySelector('select[name="tipo"]');
-    const campoOpciones = formAviso.querySelector('textarea[name="opciones"]');
+const selectTipoAviso = formAviso.querySelector('select[name="tipo"]');
+const editorOpcionesAviso = iniciarEditorOpciones('listaOpcionesAviso', 'btnAgregarOpcionAviso');
 
-    selectTipoAviso.addEventListener('change', () => {
-      const esEncuesta = selectTipoAviso.value === 'encuesta';
-      $('#lblOpciones').hidden = !esEncuesta;
-      $('#lblDescripcion').hidden = esEncuesta;
-      campoOpciones.required = esEncuesta;
-    });
+selectTipoAviso.addEventListener('change', () => {
+  const esEncuesta = selectTipoAviso.value === 'encuesta';
+  $('#lblOpciones').hidden = !esEncuesta;
+  $('#lblDescripcion').hidden = esEncuesta;
+});
 
-    formAviso.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const datos = Object.fromEntries(new FormData(e.target));
-      const titulo = datos.titulo.trim();
-      const boton = e.target.querySelector('button[type="submit"]');
-      let error = null;
+formAviso.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const datos = Object.fromEntries(new FormData(e.target));
+  const titulo = datos.titulo.trim();
+  const boton = e.target.querySelector('button[type="submit"]');
+  let error = null;
 
-      boton.disabled = true;
+  boton.disabled = true;
 
-      if (datos.tipo === 'comunicado') {
-        ({ error } = await sb.from('publicaciones').insert({
-          autor_id: usuarioId,
-          tipo: 'comunicado',
-          titulo,
-          descripcion: datos.descripcion.trim() || null,
-        }));
-      } else {
-        const opciones = datos.opciones
-          .split('\n')
-          .map((o) => o.trim())
-          .filter(Boolean)
-          .slice(0, 10);
+  if (datos.tipo === 'comunicado') {
+    ({ error } = await sb.from('publicaciones').insert({
+      autor_id: usuarioId,
+      tipo: 'comunicado',
+      titulo,
+      descripcion: datos.descripcion.trim() || null,
+    }));
+  } else {
+    const opciones = editorOpcionesAviso.obtener();
 
-        if (opciones.length < 2) {
-          boton.disabled = false;
-          return mostrarAviso('La encuesta necesita al menos dos opciones.');
-        }
-
-        const { data: encuesta, error: errorEncuesta } = await sb
-          .from('encuestas')
-          .insert({ autor_id: usuarioId, titulo })
-          .select('id')
-          .single();
-
-        error = errorEncuesta;
-
-        if (!error) {
-          ({ error } = await sb.from('encuesta_opciones').insert(
-            opciones.map((texto, orden) => ({ encuesta_id: encuesta.id, texto, orden }))
-          ));
-
-          if (error) {
-            await sb.from('encuestas').delete().eq('id', encuesta.id);
-          }
-        }
-      }
-
+    if (opciones.length < 2) {
       boton.disabled = false;
+      return mostrarAviso('La encuesta necesita al menos dos opciones.');
+    }
+
+    const { data: encuesta, error: errorEncuesta } = await sb
+      .from('encuestas')
+      .insert({ autor_id: usuarioId, titulo })
+      .select('id')
+      .single();
+
+    error = errorEncuesta;
+
+    if (!error) {
+      ({ error } = await sb.from('encuesta_opciones').insert(
+        opciones.map((texto, orden) => ({ encuesta_id: encuesta.id, texto, orden }))
+      ));
 
       if (error) {
-        console.error(error);
-        return mostrarAviso('No se pudo publicar. Intenta de nuevo.');
+        await sb.from('encuestas').delete().eq('id', encuesta.id);
       }
+    }
+  }
 
-      e.target.reset();
-      $('#lblOpciones').hidden = true;
-      $('#lblDescripcion').hidden = false;
-      campoOpciones.required = false;
-      mostrarAviso('Aviso publicado.');
-      cargarAvisos();
-    });
+  boton.disabled = false;
+
+  if (error) {
+    console.error(error);
+    return mostrarAviso('No se pudo publicar. Intenta de nuevo.');
+  }
+
+  e.target.reset();
+  editorOpcionesAviso.reiniciar();
+  $('#lblOpciones').hidden = true;
+  $('#lblDescripcion').hidden = false;
+  mostrarAviso('Aviso publicado.');
+  cargarAvisos();
+});
 
     const autorTexto = (a) =>
       a?.nombre ? `${a.nombre}${a.casa ? ', casa ' + a.casa : ''}` : 'Vecino';
