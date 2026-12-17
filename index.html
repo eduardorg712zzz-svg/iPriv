@@ -10,35 +10,34 @@
   <meta name="apple-mobile-web-app-title" content="Mi Privada" />
   <link rel="apple-touch-icon" href="icon-180.png" />
 
-  <meta name="theme-color" content="#2F6B57" />
+  <meta name="theme-color" content="#16375E" />
   <link rel="manifest" href="manifest.json" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=24" />
-  <link rel="stylesheet" href="auth.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="auth.css?v=30" />
 </head>
 <body>
 
   <div id="pantalla-auth" hidden>
     <div class="auth-wrap">
       <h1 class="auth-titulo">Mi Privada</h1>
-<section class="auth-vista" id="auth-privadas" hidden>
-  <h2>Elige tu privada</h2>
-  <div id="botonesPrivadas" class="botones-privadas"></div>
-  <p class="mensaje" id="msg-privadas" role="alert"></p>
-</section>
+
+      <section class="auth-vista" id="auth-privadas" hidden>
+        <h2>Elige tu privada</h2>
+        <div id="botonesPrivadas" class="botones-privadas"></div>
+        <p class="mensaje" id="msg-privadas" role="alert"></p>
+      </section>
+
       <section class="auth-vista" id="auth-entrar" hidden>
         <h2>Iniciar sesión</h2>
         <p class="privada-actual">
-  Privada: <strong id="nombrePrivada"></strong>
-  <button class="btn-link" id="linkCambiarPrivada" type="button">Cambiar</button>
-</p>
+          Privada: <strong id="nombrePrivada"></strong>
+          <button class="btn-link" id="linkCambiarPrivada" type="button">Cambiar</button>
+        </p>
         <form id="formEntrar" class="form">
-          <label>
-  Privada
-</label>
           <label>
             Correo electrónico
             <input name="email" type="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" required />
@@ -180,12 +179,13 @@
       <h2 id="titulo-perfil">Mi cuenta</h2>
       <p class="hint">Sesión iniciada como</p>
       <p class="correo" id="correoUsuario"></p>
+
       <div class="pago-card">
-  <p class="hint">Estatus de pago</p>
-  <p class="estatus" id="estatusTexto">Cargando...</p>
-  <p class="hint" id="estatusVence"></p>
-  <button class="btn primary" id="btnPagar" type="button" hidden>Pagar</button>
-</div>
+        <p class="hint">Estatus de pago</p>
+        <p class="estatus" id="estatusTexto">Cargando...</p>
+        <p class="hint" id="estatusVence"></p>
+        <button class="btn primary" id="btnPagar" type="button" hidden>Pagar</button>
+      </div>
 
       <div class="admin-card" id="bloqueAdmin" hidden>
         <h3>Invitar vecino</h3>
@@ -230,29 +230,29 @@
   </div>
 
   <div class="modal" id="modalPago" role="dialog" aria-modal="true" aria-labelledby="pagoTitulo" hidden onclick="if (event.target === this) this.hidden = true">
-  <div class="modal-caja">
-    <h2 id="pagoTitulo">Datos para transferir</h2>
-    <dl class="datos-pago">
-      <dt>Banco</dt><dd id="pagoBanco"></dd>
-      <dt>CLABE o número de cuenta</dt><dd id="pagoClabe"></dd>
-      <dt>Beneficiario</dt><dd id="pagoBeneficiario"></dd>
-      <dt>Concepto de la transferencia</dt><dd class="referencia" id="pagoReferencia"></dd>
-    </dl>
-    <p class="hint">Escribe esa referencia en el concepto de la transferencia para que podamos identificar tu pago.</p>
-    <button class="btn primary" id="cerrarPago" type="button">Cerrar</button>
+    <div class="modal-caja">
+      <h2 id="pagoTitulo">Datos para transferir</h2>
+      <dl class="datos-pago">
+        <dt>Banco</dt><dd id="pagoBanco"></dd>
+        <dt>CLABE o número de cuenta</dt><dd id="pagoClabe"></dd>
+        <dt>Beneficiario</dt><dd id="pagoBeneficiario"></dd>
+        <dt>Concepto de la transferencia</dt><dd class="referencia" id="pagoReferencia"></dd>
+      </dl>
+      <p class="hint">Escribe esa referencia en el concepto de la transferencia para que podamos identificar tu pago.</p>
+      <button class="btn primary" id="cerrarPago" type="button">Cerrar</button>
+    </div>
   </div>
-</div>
 
   <div class="aviso" id="aviso" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="config.js?v=11"></script>
-  <script src="auth.js?v=14"></script>
-  <script src="alertas.js?v=11"></script>
-  <script src="push.js?v=11"></script>
-  <script src="app.js?v=21"></script>
-  <script src="admin.js?v=1"></script>
+  <script src="config.js?v=30"></script>
+  <script src="auth.js?v=30"></script>
+  <script src="alertas.js?v=30"></script>
+  <script src="push.js?v=30"></script>
+  <script src="app.js?v=30"></script>
+  <script src="admin.js?v=30"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
