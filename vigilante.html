@@ -15,6 +15,11 @@
     body {
       padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
     }
+
+    body:not(:has(#vistaCaseta:not([hidden]))) .topbar {
+      display: none;
+    }
+    
     #vistaCuenta .btn {
       width: 100%;
     }
