@@ -787,8 +787,15 @@ body {
   letter-spacing: 0.12em;
 }
 
-/* Pestañas bloqueadas con pago vencido */
 .tab:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+body:has(#view-inicio:not(.active)) #sosBtn {
+  display: none;
+}
+
+body:has(#view-inicio:not(.active)) .topbar {
+  display: none;
 }
