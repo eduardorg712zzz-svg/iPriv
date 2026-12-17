@@ -1,14 +1,14 @@
 {
   "name": "Mi Privada",
   "short_name": "Privada",
-  "description": "Accesos, clasificados, reportes y alertas para vecinos",
+  "description": "Accesos, comunicados, solicitudes, reservaciones y alertas para vecinos",
   "lang": "es-MX",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#EEF2EF",
-  "theme_color": "#2F6B57",
+  "background_color": "#F7F8FA",
+  "theme_color": "#16375E",
   "icons": [
     {
       "src": "icon-192.png",
