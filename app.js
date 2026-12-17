@@ -773,16 +773,22 @@ $('#misReservas').addEventListener('click', manejarClicReserva);
 document.querySelector('[data-target="view-reservar"]')
   .addEventListener('click', iniciarReservas);
 
-// ---- Estatus de pago (Mi cuenta) ----
 let pagoDatos = null;
 
 async function cargarPago() {
   if (!usuarioActual || !$('#estatusTexto')) return;
 
   const { data, error } = await supabaseClient.rpc('mi_pago');
-  if (error) {
+
+  if (error || !data) {
     console.error(error);
-    $('#estatusTexto').textContent = 'No se pudo cargar';
+    pagoActivo = false;
+    pagoDatos = null;
+    $('#estatusTexto').textContent = 'No se pudo verificar';
+    $('#estatusTexto').className = 'estatus estatus-vencido';
+    $('#estatusVence').textContent = 'Abre esta sección de nuevo para intentarlo otra vez.';
+    $('#btnPagar').hidden = true;
+    aplicarBloqueoPago();
     return;
   }
 
