@@ -206,13 +206,12 @@ $('#feed').addEventListener('click', async (e) => {
 
 const formPublicar = $('#formPublicar');
 const selectTipo = formPublicar.querySelector('select[name="tipo"]');
-const campoOpciones = formPublicar.querySelector('textarea[name="opciones"]');
+const editorOpciones = iniciarEditorOpciones('listaOpciones', 'btnAgregarOpcion');
 
 selectTipo.addEventListener('change', () => {
   const esEncuesta = selectTipo.value === 'encuesta';
   $('#bloqueOpciones').hidden = !esEncuesta;
   $('#bloqueDescripcion').hidden = esEncuesta;
-  campoOpciones.required = esEncuesta;
 });
 
 formPublicar.addEventListener('submit', async (e) => {
@@ -233,11 +232,7 @@ formPublicar.addEventListener('submit', async (e) => {
       estatus: 'activo',
     }));
   } else {
-    const opciones = datos.opciones
-      .split('\n')
-      .map((o) => o.trim())
-      .filter(Boolean)
-      .slice(0, 10);
+    const opciones = editorOpciones.obtener();
 
     if (opciones.length < 2) {
       boton.disabled = false;
@@ -274,9 +269,9 @@ formPublicar.addEventListener('submit', async (e) => {
   }
 
   e.target.reset();
+  editorOpciones.reiniciar();
   $('#bloqueOpciones').hidden = true;
   $('#bloqueDescripcion').hidden = false;
-  campoOpciones.required = false;
   mostrarVista('view-inicio');
 });
 
