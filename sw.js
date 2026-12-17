@@ -1,4 +1,4 @@
-const CACHE = 'mi-privada-v24';
+const CACHE = 'mi-privada-v25';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ARCHIVOS = [
   './admin.js',
   './alertas.js',
   './push.js',
+  './opciones.js',
   './config.js',
   './manifest.json',
 ];
@@ -50,7 +51,6 @@ self.addEventListener('push', (evento) => {
   try {
     datos = { ...datos, ...evento.data.json() };
   } catch (e) {
-
   }
 
   evento.waitUntil(
