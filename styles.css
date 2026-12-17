@@ -799,3 +799,34 @@ body:has(#view-inicio:not(.active)) #sosBtn {
 body:has(#view-inicio:not(.active)) .topbar {
   display: none;
 }
+
+.lista-opciones {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fila-opcion {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.fila-opcion input {
+  flex: 1;
+  min-width: 0;
+}
+
+.quitar-opcion {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--field-border);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--sos);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
