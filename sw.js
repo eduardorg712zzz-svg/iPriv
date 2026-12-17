@@ -1,4 +1,4 @@
-const CACHE = 'mi-privada-v20';
+const CACHE = 'mi-privada-v21';
 const ARCHIVOS = [
   './',
   './index.html',
