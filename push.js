@@ -22,16 +22,19 @@ async function activarNotificaciones(cliente, usuarioId) {
   }
 
   const registro = await navigator.serviceWorker.ready;
-  let suscripcion = await registro.pushManager.getSubscription();
 
-  if (!suscripcion) {
-    suscripcion = await registro.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(CONFIG.VAPID_PUBLIC_KEY),
-    });
+  const existente = await registro.pushManager.getSubscription();
+  if (existente) {
+    await existente.unsubscribe();
   }
 
+  const suscripcion = await registro.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(CONFIG.VAPID_PUBLIC_KEY),
+  });
+
   const datos = suscripcion.toJSON();
+
   const { error } = await cliente.from('dispositivos_push').upsert(
     { usuario_id: usuarioId, endpoint: datos.endpoint, suscripcion: datos },
     { onConflict: 'endpoint' }
@@ -41,6 +44,12 @@ async function activarNotificaciones(cliente, usuarioId) {
     console.error(error);
     return { ok: false, motivo: 'No se pudo guardar este celular para las alertas.' };
   }
+
+  await cliente
+    .from('dispositivos_push')
+    .delete()
+    .eq('usuario_id', usuarioId)
+    .neq('endpoint', datos.endpoint);
 
   return { ok: true };
 }
