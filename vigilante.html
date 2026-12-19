@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Caseta · Mi Privada</title>
   <meta name="theme-color" content="#16375E" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Caseta" />
   <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=40" />
   <style>
     body {
       padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
@@ -277,10 +279,10 @@
       </form>
 
       <h2>Visitas dentro</h2>
-      <ul class="lista-simple" id="listaDentro"></ul>
+      <ul class="lista-simple" id="listaDentro"><li class="hint">Cargando...</li></ul>
 
       <h2>Bitácora reciente</h2>
-      <ul class="lista-simple" id="listaBitacora"></ul>
+      <ul class="lista-simple" id="listaBitacora"><li class="hint">Cargando...</li></ul>
     </div>
 
     <div class="caseta" id="vistaAvisos" hidden>
@@ -336,7 +338,7 @@
       <div class="detalle-cal" id="detalleCal" hidden></div>
 
       <h3>Reservaciones de este mes</h3>
-      <ul class="lista-simple" id="listaReservasCal"></ul>
+      <ul class="lista-simple" id="listaReservasCal"><li class="hint">Cargando...</li></ul>
     </div>
 
     <div class="caseta" id="vistaCuenta" hidden>
@@ -359,10 +361,10 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="config.js?v=32"></script>
-  <script src="alertas.js?v=30"></script>
-  <script src="push.js?v=33"></script>
-  <script src="opciones.js?v=31"></script>
+  <script src="config.js?v=40"></script>
+  <script src="alertas.js?v=40"></script>
+  <script src="push.js?v=40"></script>
+  <script src="opciones.js?v=40"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
 
