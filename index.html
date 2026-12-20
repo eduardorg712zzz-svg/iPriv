@@ -13,12 +13,20 @@
   <link rel="icon" type="image/png" href="icon-192.png" />
 
   <meta name="theme-color" content="#16375E" />
+  <meta name="description" content="Accesos, avisos, reservaciones y alertas para los vecinos de tu privada." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Mi Privada" />
+  <meta property="og:title" content="Mi Privada" />
+  <meta property="og:description" content="Accesos, avisos, reservaciones y alertas para los vecinos de tu privada." />
+  <meta property="og:url" content="https://eduardorg712zzz-svg.github.io/iPriv/" />
+  <meta property="og:image" content="https://eduardorg712zzz-svg.github.io/iPriv/icon-512.png" />
+  <meta property="og:image:alt" content="Logo de Mi Privada" />
   <link rel="manifest" href="manifest.json" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=40" />
+  <link rel="stylesheet" href="styles.css?v=41" />
   <link rel="stylesheet" href="auth.css?v=40" />
 </head>
 <body>
@@ -209,6 +217,7 @@
         </form>
       </div>
 
+      <button class="btn secundario" id="btnReglas" type="button" onclick="document.getElementById('modalReglas').hidden = false">Reglas de uso</button>
       <button class="btn primary" id="btnAlertas" type="button">Activar alertas</button>
       <button class="btn secundario" id="btnSalir" type="button">Cerrar sesión</button>
     </section>
@@ -248,6 +257,21 @@
     </div>
   </div>
 
+  <div class="modal" id="modalReglas" role="dialog" aria-modal="true" aria-labelledby="reglasTitulo" hidden onclick="if (event.target === this) this.hidden = true">
+    <div class="modal-caja">
+      <h2 id="reglasTitulo">Reglas de uso</h2>
+      <ul class="reglas">
+        <li>Tu cuenta es personal. No compartas tu contraseña.</li>
+        <li>El botón SOS es solo para emergencias reales. Se activa manteniéndolo presionado dos segundos y avisa a los vecinos de tu privada.</li>
+        <li>Los códigos de acceso son de un solo uso y duran 6 horas. Genera uno por cada visita y compártelo solo con quien va a llegar.</li>
+        <li>Las amenidades se apartan por día completo, con hasta 60 días de anticipación y una reservación activa a la vez. Si no la vas a usar, cancélala para liberar el día.</li>
+        <li>Los comunicados, encuestas y solicitudes deben ser respetuosos y no incluir datos personales de otras personas.</li>
+        <li>Las solicitudes son para reportes de la privada, como luminarias, baches o árboles caídos.</li>
+        <li>Para usar la app necesitas el pago al corriente. Si está vencido, solo podrás entrar a Mi cuenta.</li>
+      </ul>
+      <button class="btn primary" type="button" onclick="document.getElementById('modalReglas').hidden = true">Cerrar</button>
+    </div>
+  </div>
   <div class="aviso" id="aviso" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
